@@ -1,0 +1,358 @@
+image,mode,distortion,bit_error_rate,extraction_status,authenticated
+astronaut.png,checkerboard,none (lossless),0.0,verified,True
+astronaut.png,checkerboard,gaussian noise sigma=1,0.0,verified,True
+astronaut.png,checkerboard,gaussian noise sigma=2,0.0,verified,True
+astronaut.png,checkerboard,gaussian noise sigma=5,0.02778,extraction_failed,False
+astronaut.png,checkerboard,JPEG q=95,0.0,verified,True
+astronaut.png,checkerboard,JPEG q=90,0.00063,authentication_failed,False
+astronaut.png,checkerboard,JPEG q=75,0.04861,authentication_failed,False
+astronaut.png,checkerboard,JPEG q=50,0.33902,extraction_failed,False
+astronaut.png,checkerboard,resize 0.9 and back,0.17614,extraction_failed,False
+astronaut.png,checkerboard,resize 0.5 and back,0.48232,extraction_failed,False
+astronaut.png,checkerboard,crop 3px top-left,0.50442,extraction_failed,False
+astronaut.png,checkerboard,crop 8px top-left (grid-aligned),0.48674,extraction_failed,False
+astronaut.png,checkerboard,crop 16px bottom/right (grid-aligned),0.4154,authentication_failed,False
+astronaut.png,checkerboard,brightness +10,0.0,verified,True
+astronaut.png,checkerboard,brightness +30,0.0,verified,True
+astronaut.png,checkerboard,contrast x1.1,0.00189,authentication_failed,False
+astronaut.png,checkerboard,contrast x1.3,0.12247,extraction_failed,False
+astronaut.png,hybrid,none (lossless),0.0,verified,True
+astronaut.png,hybrid,gaussian noise sigma=1,0.0,verified,True
+astronaut.png,hybrid,gaussian noise sigma=2,0.0,verified,True
+astronaut.png,hybrid,gaussian noise sigma=5,0.02904,authentication_failed,False
+astronaut.png,hybrid,JPEG q=95,0.0,verified,True
+astronaut.png,hybrid,JPEG q=90,0.0,verified,True
+astronaut.png,hybrid,JPEG q=75,0.0221,authentication_failed,False
+astronaut.png,hybrid,JPEG q=50,0.28725,extraction_failed,False
+astronaut.png,hybrid,resize 0.9 and back,0.18434,extraction_failed,False
+astronaut.png,hybrid,resize 0.5 and back,0.48043,extraction_failed,False
+astronaut.png,hybrid,crop 3px top-left,0.48232,extraction_failed,False
+astronaut.png,hybrid,crop 8px top-left (grid-aligned),0.48674,extraction_failed,False
+astronaut.png,hybrid,crop 16px bottom/right (grid-aligned),0.41414,authentication_failed,False
+astronaut.png,hybrid,brightness +10,0.0,verified,True
+astronaut.png,hybrid,brightness +30,0.0,verified,True
+astronaut.png,hybrid,contrast x1.1,0.00379,authentication_failed,False
+astronaut.png,hybrid,contrast x1.3,0.12247,extraction_failed,False
+astronaut.png,dct,none (lossless),0.0,verified,True
+astronaut.png,dct,gaussian noise sigma=1,0.0,verified,True
+astronaut.png,dct,gaussian noise sigma=2,0.0,verified,True
+astronaut.png,dct,gaussian noise sigma=5,0.0303,extraction_failed,False
+astronaut.png,dct,JPEG q=95,0.0,verified,True
+astronaut.png,dct,JPEG q=90,0.0,verified,True
+astronaut.png,dct,JPEG q=75,0.0,verified,True
+astronaut.png,dct,JPEG q=50,0.27083,extraction_failed,False
+astronaut.png,dct,resize 0.9 and back,0.16414,extraction_failed,False
+astronaut.png,dct,resize 0.5 and back,0.48864,extraction_failed,False
+astronaut.png,dct,crop 3px top-left,0.49116,extraction_failed,False
+astronaut.png,dct,crop 8px top-left (grid-aligned),0.4899,extraction_failed,False
+astronaut.png,dct,crop 16px bottom/right (grid-aligned),0.4154,authentication_failed,False
+astronaut.png,dct,brightness +10,0.0,verified,True
+astronaut.png,dct,brightness +30,0.0,verified,True
+astronaut.png,dct,contrast x1.1,0.00063,authentication_failed,False
+astronaut.png,dct,contrast x1.3,0.09596,extraction_failed,False
+astronaut_512.png,checkerboard,none (lossless),0.0,verified,True
+astronaut_512.png,checkerboard,gaussian noise sigma=1,0.0,verified,True
+astronaut_512.png,checkerboard,gaussian noise sigma=2,0.0,verified,True
+astronaut_512.png,checkerboard,gaussian noise sigma=5,0.02778,extraction_failed,False
+astronaut_512.png,checkerboard,JPEG q=95,0.0,verified,True
+astronaut_512.png,checkerboard,JPEG q=90,0.00063,authentication_failed,False
+astronaut_512.png,checkerboard,JPEG q=75,0.04861,authentication_failed,False
+astronaut_512.png,checkerboard,JPEG q=50,0.33902,extraction_failed,False
+astronaut_512.png,checkerboard,resize 0.9 and back,0.17614,extraction_failed,False
+astronaut_512.png,checkerboard,resize 0.5 and back,0.48232,extraction_failed,False
+astronaut_512.png,checkerboard,crop 3px top-left,0.50442,extraction_failed,False
+astronaut_512.png,checkerboard,crop 8px top-left (grid-aligned),0.48674,extraction_failed,False
+astronaut_512.png,checkerboard,crop 16px bottom/right (grid-aligned),0.4154,authentication_failed,False
+astronaut_512.png,checkerboard,brightness +10,0.0,verified,True
+astronaut_512.png,checkerboard,brightness +30,0.0,verified,True
+astronaut_512.png,checkerboard,contrast x1.1,0.00189,authentication_failed,False
+astronaut_512.png,checkerboard,contrast x1.3,0.12247,extraction_failed,False
+astronaut_512.png,hybrid,none (lossless),0.0,verified,True
+astronaut_512.png,hybrid,gaussian noise sigma=1,0.0,verified,True
+astronaut_512.png,hybrid,gaussian noise sigma=2,0.0,verified,True
+astronaut_512.png,hybrid,gaussian noise sigma=5,0.02904,authentication_failed,False
+astronaut_512.png,hybrid,JPEG q=95,0.0,verified,True
+astronaut_512.png,hybrid,JPEG q=90,0.0,verified,True
+astronaut_512.png,hybrid,JPEG q=75,0.0221,authentication_failed,False
+astronaut_512.png,hybrid,JPEG q=50,0.28725,extraction_failed,False
+astronaut_512.png,hybrid,resize 0.9 and back,0.18434,extraction_failed,False
+astronaut_512.png,hybrid,resize 0.5 and back,0.48043,extraction_failed,False
+astronaut_512.png,hybrid,crop 3px top-left,0.48232,extraction_failed,False
+astronaut_512.png,hybrid,crop 8px top-left (grid-aligned),0.48674,extraction_failed,False
+astronaut_512.png,hybrid,crop 16px bottom/right (grid-aligned),0.41414,authentication_failed,False
+astronaut_512.png,hybrid,brightness +10,0.0,verified,True
+astronaut_512.png,hybrid,brightness +30,0.0,verified,True
+astronaut_512.png,hybrid,contrast x1.1,0.00379,authentication_failed,False
+astronaut_512.png,hybrid,contrast x1.3,0.12247,extraction_failed,False
+astronaut_512.png,dct,none (lossless),0.0,verified,True
+astronaut_512.png,dct,gaussian noise sigma=1,0.0,verified,True
+astronaut_512.png,dct,gaussian noise sigma=2,0.0,verified,True
+astronaut_512.png,dct,gaussian noise sigma=5,0.0303,extraction_failed,False
+astronaut_512.png,dct,JPEG q=95,0.0,verified,True
+astronaut_512.png,dct,JPEG q=90,0.0,verified,True
+astronaut_512.png,dct,JPEG q=75,0.0,verified,True
+astronaut_512.png,dct,JPEG q=50,0.27083,extraction_failed,False
+astronaut_512.png,dct,resize 0.9 and back,0.16414,extraction_failed,False
+astronaut_512.png,dct,resize 0.5 and back,0.48864,extraction_failed,False
+astronaut_512.png,dct,crop 3px top-left,0.49116,extraction_failed,False
+astronaut_512.png,dct,crop 8px top-left (grid-aligned),0.4899,extraction_failed,False
+astronaut_512.png,dct,crop 16px bottom/right (grid-aligned),0.4154,authentication_failed,False
+astronaut_512.png,dct,brightness +10,0.0,verified,True
+astronaut_512.png,dct,brightness +30,0.0,verified,True
+astronaut_512.png,dct,contrast x1.1,0.00063,authentication_failed,False
+astronaut_512.png,dct,contrast x1.3,0.09596,extraction_failed,False
+camera_512_gray.png,checkerboard,none (lossless),0.0,verified,True
+camera_512_gray.png,checkerboard,gaussian noise sigma=1,0.0,verified,True
+camera_512_gray.png,checkerboard,gaussian noise sigma=2,0.0,verified,True
+camera_512_gray.png,checkerboard,gaussian noise sigma=5,0.1351,extraction_failed,False
+camera_512_gray.png,checkerboard,JPEG q=95,0.0,verified,True
+camera_512_gray.png,checkerboard,JPEG q=90,0.00126,authentication_failed,False
+camera_512_gray.png,checkerboard,JPEG q=75,0.02399,authentication_failed,False
+camera_512_gray.png,checkerboard,JPEG q=50,0.34028,authentication_failed,False
+camera_512_gray.png,checkerboard,resize 0.9 and back,0.20265,authentication_failed,False
+camera_512_gray.png,checkerboard,resize 0.5 and back,0.49306,extraction_failed,False
+camera_512_gray.png,checkerboard,crop 3px top-left,0.48295,authentication_failed,False
+camera_512_gray.png,checkerboard,crop 8px top-left (grid-aligned),0.49116,extraction_failed,False
+camera_512_gray.png,checkerboard,crop 16px bottom/right (grid-aligned),0.41225,authentication_failed,False
+camera_512_gray.png,checkerboard,brightness +10,0.0,verified,True
+camera_512_gray.png,checkerboard,brightness +30,0.0,verified,True
+camera_512_gray.png,checkerboard,contrast x1.1,0.0,verified,True
+camera_512_gray.png,checkerboard,contrast x1.3,0.2702,extraction_failed,False
+camera_512_gray.png,hybrid,none (lossless),0.0,verified,True
+camera_512_gray.png,hybrid,gaussian noise sigma=1,0.0,verified,True
+camera_512_gray.png,hybrid,gaussian noise sigma=2,0.0,verified,True
+camera_512_gray.png,hybrid,gaussian noise sigma=5,0.13005,extraction_failed,False
+camera_512_gray.png,hybrid,JPEG q=95,0.0,verified,True
+camera_512_gray.png,hybrid,JPEG q=90,0.0,verified,True
+camera_512_gray.png,hybrid,JPEG q=75,0.0,verified,True
+camera_512_gray.png,hybrid,JPEG q=50,0.20013,authentication_failed,False
+camera_512_gray.png,hybrid,resize 0.9 and back,0.20644,authentication_failed,False
+camera_512_gray.png,hybrid,resize 0.5 and back,0.49306,extraction_failed,False
+camera_512_gray.png,hybrid,crop 3px top-left,0.49179,extraction_failed,False
+camera_512_gray.png,hybrid,crop 8px top-left (grid-aligned),0.49116,extraction_failed,False
+camera_512_gray.png,hybrid,crop 16px bottom/right (grid-aligned),0.41225,authentication_failed,False
+camera_512_gray.png,hybrid,brightness +10,0.0,verified,True
+camera_512_gray.png,hybrid,brightness +30,0.0,verified,True
+camera_512_gray.png,hybrid,contrast x1.1,0.0,verified,True
+camera_512_gray.png,hybrid,contrast x1.3,0.26831,extraction_failed,False
+camera_512_gray.png,dct,none (lossless),0.0,verified,True
+camera_512_gray.png,dct,gaussian noise sigma=1,0.0,verified,True
+camera_512_gray.png,dct,gaussian noise sigma=2,0.0,verified,True
+camera_512_gray.png,dct,gaussian noise sigma=5,0.13321,extraction_failed,False
+camera_512_gray.png,dct,JPEG q=95,0.0,verified,True
+camera_512_gray.png,dct,JPEG q=90,0.0,verified,True
+camera_512_gray.png,dct,JPEG q=75,0.0,verified,True
+camera_512_gray.png,dct,JPEG q=50,0.26515,authentication_failed,False
+camera_512_gray.png,dct,resize 0.9 and back,0.16793,authentication_failed,False
+camera_512_gray.png,dct,resize 0.5 and back,0.49306,extraction_failed,False
+camera_512_gray.png,dct,crop 3px top-left,0.47664,extraction_failed,False
+camera_512_gray.png,dct,crop 8px top-left (grid-aligned),0.49116,extraction_failed,False
+camera_512_gray.png,dct,crop 16px bottom/right (grid-aligned),0.41225,authentication_failed,False
+camera_512_gray.png,dct,brightness +10,0.0,verified,True
+camera_512_gray.png,dct,brightness +30,0.0,verified,True
+camera_512_gray.png,dct,contrast x1.1,0.0,verified,True
+camera_512_gray.png,dct,contrast x1.3,0.2702,extraction_failed,False
+camera_gray.png,checkerboard,none (lossless),0.0,verified,True
+camera_gray.png,checkerboard,gaussian noise sigma=1,0.0,verified,True
+camera_gray.png,checkerboard,gaussian noise sigma=2,0.0,verified,True
+camera_gray.png,checkerboard,gaussian noise sigma=5,0.1351,extraction_failed,False
+camera_gray.png,checkerboard,JPEG q=95,0.0,verified,True
+camera_gray.png,checkerboard,JPEG q=90,0.00126,authentication_failed,False
+camera_gray.png,checkerboard,JPEG q=75,0.02399,authentication_failed,False
+camera_gray.png,checkerboard,JPEG q=50,0.34028,authentication_failed,False
+camera_gray.png,checkerboard,resize 0.9 and back,0.20265,authentication_failed,False
+camera_gray.png,checkerboard,resize 0.5 and back,0.49306,extraction_failed,False
+camera_gray.png,checkerboard,crop 3px top-left,0.48295,authentication_failed,False
+camera_gray.png,checkerboard,crop 8px top-left (grid-aligned),0.49116,extraction_failed,False
+camera_gray.png,checkerboard,crop 16px bottom/right (grid-aligned),0.41225,authentication_failed,False
+camera_gray.png,checkerboard,brightness +10,0.0,verified,True
+camera_gray.png,checkerboard,brightness +30,0.0,verified,True
+camera_gray.png,checkerboard,contrast x1.1,0.0,verified,True
+camera_gray.png,checkerboard,contrast x1.3,0.2702,extraction_failed,False
+camera_gray.png,hybrid,none (lossless),0.0,verified,True
+camera_gray.png,hybrid,gaussian noise sigma=1,0.0,verified,True
+camera_gray.png,hybrid,gaussian noise sigma=2,0.0,verified,True
+camera_gray.png,hybrid,gaussian noise sigma=5,0.13005,extraction_failed,False
+camera_gray.png,hybrid,JPEG q=95,0.0,verified,True
+camera_gray.png,hybrid,JPEG q=90,0.0,verified,True
+camera_gray.png,hybrid,JPEG q=75,0.0,verified,True
+camera_gray.png,hybrid,JPEG q=50,0.20013,authentication_failed,False
+camera_gray.png,hybrid,resize 0.9 and back,0.20644,authentication_failed,False
+camera_gray.png,hybrid,resize 0.5 and back,0.49306,extraction_failed,False
+camera_gray.png,hybrid,crop 3px top-left,0.49179,extraction_failed,False
+camera_gray.png,hybrid,crop 8px top-left (grid-aligned),0.49116,extraction_failed,False
+camera_gray.png,hybrid,crop 16px bottom/right (grid-aligned),0.41225,authentication_failed,False
+camera_gray.png,hybrid,brightness +10,0.0,verified,True
+camera_gray.png,hybrid,brightness +30,0.0,verified,True
+camera_gray.png,hybrid,contrast x1.1,0.0,verified,True
+camera_gray.png,hybrid,contrast x1.3,0.26831,extraction_failed,False
+camera_gray.png,dct,none (lossless),0.0,verified,True
+camera_gray.png,dct,gaussian noise sigma=1,0.0,verified,True
+camera_gray.png,dct,gaussian noise sigma=2,0.0,verified,True
+camera_gray.png,dct,gaussian noise sigma=5,0.13321,extraction_failed,False
+camera_gray.png,dct,JPEG q=95,0.0,verified,True
+camera_gray.png,dct,JPEG q=90,0.0,verified,True
+camera_gray.png,dct,JPEG q=75,0.0,verified,True
+camera_gray.png,dct,JPEG q=50,0.26515,authentication_failed,False
+camera_gray.png,dct,resize 0.9 and back,0.16793,authentication_failed,False
+camera_gray.png,dct,resize 0.5 and back,0.49306,extraction_failed,False
+camera_gray.png,dct,crop 3px top-left,0.47664,extraction_failed,False
+camera_gray.png,dct,crop 8px top-left (grid-aligned),0.49116,extraction_failed,False
+camera_gray.png,dct,crop 16px bottom/right (grid-aligned),0.41225,authentication_failed,False
+camera_gray.png,dct,brightness +10,0.0,verified,True
+camera_gray.png,dct,brightness +30,0.0,verified,True
+camera_gray.png,dct,contrast x1.1,0.0,verified,True
+camera_gray.png,dct,contrast x1.3,0.2702,extraction_failed,False
+coffee.png,checkerboard,none (lossless),0.0,verified,True
+coffee.png,checkerboard,gaussian noise sigma=1,0.0,verified,True
+coffee.png,checkerboard,gaussian noise sigma=2,0.0,verified,True
+coffee.png,checkerboard,gaussian noise sigma=5,0.02399,authentication_failed,False
+coffee.png,checkerboard,JPEG q=95,0.0,verified,True
+coffee.png,checkerboard,JPEG q=90,0.0,verified,True
+coffee.png,checkerboard,JPEG q=75,0.04798,authentication_failed,False
+coffee.png,checkerboard,JPEG q=50,0.32197,authentication_failed,False
+coffee.png,checkerboard,resize 0.9 and back,0.16667,authentication_failed,False
+coffee.png,checkerboard,resize 0.5 and back,0.4779,extraction_failed,False
+coffee.png,checkerboard,crop 3px top-left,0.50758,extraction_failed,False
+coffee.png,checkerboard,crop 8px top-left (grid-aligned),0.51073,extraction_failed,False
+coffee.png,checkerboard,crop 16px bottom/right (grid-aligned),0.40972,authentication_failed,False
+coffee.png,checkerboard,brightness +10,0.0,verified,True
+coffee.png,checkerboard,brightness +30,0.02715,authentication_failed,False
+coffee.png,checkerboard,contrast x1.1,0.01957,authentication_failed,False
+coffee.png,checkerboard,contrast x1.3,0.05871,authentication_failed,False
+coffee.png,hybrid,none (lossless),0.0,verified,True
+coffee.png,hybrid,gaussian noise sigma=1,0.0,verified,True
+coffee.png,hybrid,gaussian noise sigma=2,0.0,verified,True
+coffee.png,hybrid,gaussian noise sigma=5,0.02525,authentication_failed,False
+coffee.png,hybrid,JPEG q=95,0.0,verified,True
+coffee.png,hybrid,JPEG q=90,0.0,verified,True
+coffee.png,hybrid,JPEG q=75,0.03283,authentication_failed,False
+coffee.png,hybrid,JPEG q=50,0.28851,authentication_failed,False
+coffee.png,hybrid,resize 0.9 and back,0.15783,authentication_failed,False
+coffee.png,hybrid,resize 0.5 and back,0.47601,extraction_failed,False
+coffee.png,hybrid,crop 3px top-left,0.48548,extraction_failed,False
+coffee.png,hybrid,crop 8px top-left (grid-aligned),0.51578,extraction_failed,False
+coffee.png,hybrid,crop 16px bottom/right (grid-aligned),0.40972,authentication_failed,False
+coffee.png,hybrid,brightness +10,0.0,verified,True
+coffee.png,hybrid,brightness +30,0.0303,authentication_failed,False
+coffee.png,hybrid,contrast x1.1,0.02083,authentication_failed,False
+coffee.png,hybrid,contrast x1.3,0.05114,authentication_failed,False
+coffee.png,dct,none (lossless),0.0,verified,True
+coffee.png,dct,gaussian noise sigma=1,0.0,verified,True
+coffee.png,dct,gaussian noise sigma=2,0.0,verified,True
+coffee.png,dct,gaussian noise sigma=5,0.01957,authentication_failed,False
+coffee.png,dct,JPEG q=95,0.0,verified,True
+coffee.png,dct,JPEG q=90,0.0,verified,True
+coffee.png,dct,JPEG q=75,0.00189,authentication_failed,False
+coffee.png,dct,JPEG q=50,0.27778,authentication_failed,False
+coffee.png,dct,resize 0.9 and back,0.18056,authentication_failed,False
+coffee.png,dct,resize 0.5 and back,0.50568,extraction_failed,False
+coffee.png,dct,crop 3px top-left,0.4899,extraction_failed,False
+coffee.png,dct,crop 8px top-left (grid-aligned),0.51073,extraction_failed,False
+coffee.png,dct,crop 16px bottom/right (grid-aligned),0.40909,authentication_failed,False
+coffee.png,dct,brightness +10,0.0,verified,True
+coffee.png,dct,brightness +30,0.02841,authentication_failed,False
+coffee.png,dct,contrast x1.1,0.0202,authentication_failed,False
+coffee.png,dct,contrast x1.3,0.05682,authentication_failed,False
+synthetic_384x256.png,checkerboard,none (lossless),0.0,verified,True
+synthetic_384x256.png,checkerboard,gaussian noise sigma=1,0.0,verified,True
+synthetic_384x256.png,checkerboard,gaussian noise sigma=2,0.0,verified,True
+synthetic_384x256.png,checkerboard,gaussian noise sigma=5,0.02462,authentication_failed,False
+synthetic_384x256.png,checkerboard,JPEG q=95,0.0,verified,True
+synthetic_384x256.png,checkerboard,JPEG q=90,0.00126,authentication_failed,False
+synthetic_384x256.png,checkerboard,JPEG q=75,0.06124,authentication_failed,False
+synthetic_384x256.png,checkerboard,JPEG q=50,0.30997,authentication_failed,False
+synthetic_384x256.png,checkerboard,resize 0.9 and back,0.2178,extraction_failed,False
+synthetic_384x256.png,checkerboard,resize 0.5 and back,0.4899,extraction_failed,False
+synthetic_384x256.png,checkerboard,crop 3px top-left,0.49558,extraction_failed,False
+synthetic_384x256.png,checkerboard,crop 8px top-left (grid-aligned),0.49179,extraction_failed,False
+synthetic_384x256.png,checkerboard,crop 16px bottom/right (grid-aligned),0.44318,authentication_failed,False
+synthetic_384x256.png,checkerboard,brightness +10,0.0,verified,True
+synthetic_384x256.png,checkerboard,brightness +30,0.0,verified,True
+synthetic_384x256.png,checkerboard,contrast x1.1,0.0,verified,True
+synthetic_384x256.png,checkerboard,contrast x1.3,0.00189,authentication_failed,False
+synthetic_384x256.png,hybrid,none (lossless),0.0,verified,True
+synthetic_384x256.png,hybrid,gaussian noise sigma=1,0.0,verified,True
+synthetic_384x256.png,hybrid,gaussian noise sigma=2,0.0,verified,True
+synthetic_384x256.png,hybrid,gaussian noise sigma=5,0.02336,authentication_failed,False
+synthetic_384x256.png,hybrid,JPEG q=95,0.00063,authentication_failed,False
+synthetic_384x256.png,hybrid,JPEG q=90,0.00063,authentication_failed,False
+synthetic_384x256.png,hybrid,JPEG q=75,0.01136,authentication_failed,False
+synthetic_384x256.png,hybrid,JPEG q=50,0.28788,extraction_failed,False
+synthetic_384x256.png,hybrid,resize 0.9 and back,0.21023,extraction_failed,False
+synthetic_384x256.png,hybrid,resize 0.5 and back,0.48611,extraction_failed,False
+synthetic_384x256.png,hybrid,crop 3px top-left,0.48232,extraction_failed,False
+synthetic_384x256.png,hybrid,crop 8px top-left (grid-aligned),0.49053,extraction_failed,False
+synthetic_384x256.png,hybrid,crop 16px bottom/right (grid-aligned),0.44066,authentication_failed,False
+synthetic_384x256.png,hybrid,brightness +10,0.0,verified,True
+synthetic_384x256.png,hybrid,brightness +30,0.0,verified,True
+synthetic_384x256.png,hybrid,contrast x1.1,0.0,verified,True
+synthetic_384x256.png,hybrid,contrast x1.3,0.00442,authentication_failed,False
+synthetic_384x256.png,dct,none (lossless),0.0,verified,True
+synthetic_384x256.png,dct,gaussian noise sigma=1,0.0,verified,True
+synthetic_384x256.png,dct,gaussian noise sigma=2,0.0,verified,True
+synthetic_384x256.png,dct,gaussian noise sigma=5,0.02336,authentication_failed,False
+synthetic_384x256.png,dct,JPEG q=95,0.0,verified,True
+synthetic_384x256.png,dct,JPEG q=90,0.0,verified,True
+synthetic_384x256.png,dct,JPEG q=75,0.0,verified,True
+synthetic_384x256.png,dct,JPEG q=50,0.24811,authentication_failed,False
+synthetic_384x256.png,dct,resize 0.9 and back,0.20391,authentication_failed,False
+synthetic_384x256.png,dct,resize 0.5 and back,0.48927,extraction_failed,False
+synthetic_384x256.png,dct,crop 3px top-left,0.49684,authentication_failed,False
+synthetic_384x256.png,dct,crop 8px top-left (grid-aligned),0.48927,extraction_failed,False
+synthetic_384x256.png,dct,crop 16px bottom/right (grid-aligned),0.44255,authentication_failed,False
+synthetic_384x256.png,dct,brightness +10,0.0,verified,True
+synthetic_384x256.png,dct,brightness +30,0.0,verified,True
+synthetic_384x256.png,dct,contrast x1.1,0.0,verified,True
+synthetic_384x256.png,dct,contrast x1.3,0.00253,authentication_failed,False
+synthetic_texture.png,checkerboard,none (lossless),0.0,verified,True
+synthetic_texture.png,checkerboard,gaussian noise sigma=1,0.0,verified,True
+synthetic_texture.png,checkerboard,gaussian noise sigma=2,0.0,verified,True
+synthetic_texture.png,checkerboard,gaussian noise sigma=5,0.0322,extraction_failed,False
+synthetic_texture.png,checkerboard,JPEG q=95,0.0,verified,True
+synthetic_texture.png,checkerboard,JPEG q=90,0.0,verified,True
+synthetic_texture.png,checkerboard,JPEG q=75,0.05429,authentication_failed,False
+synthetic_texture.png,checkerboard,JPEG q=50,0.32576,authentication_failed,False
+synthetic_texture.png,checkerboard,resize 0.9 and back,0.09217,authentication_failed,False
+synthetic_texture.png,checkerboard,resize 0.5 and back,0.46717,extraction_failed,False
+synthetic_texture.png,checkerboard,crop 3px top-left,0.49369,authentication_failed,False
+synthetic_texture.png,checkerboard,crop 8px top-left (grid-aligned),0.49116,extraction_failed,False
+synthetic_texture.png,checkerboard,crop 16px bottom/right (grid-aligned),0.41162,authentication_failed,False
+synthetic_texture.png,checkerboard,brightness +10,0.00189,authentication_failed,False
+synthetic_texture.png,checkerboard,brightness +30,0.01957,authentication_failed,False
+synthetic_texture.png,checkerboard,contrast x1.1,0.00758,authentication_failed,False
+synthetic_texture.png,checkerboard,contrast x1.3,0.05492,authentication_failed,False
+synthetic_texture.png,hybrid,none (lossless),0.0,verified,True
+synthetic_texture.png,hybrid,gaussian noise sigma=1,0.0,verified,True
+synthetic_texture.png,hybrid,gaussian noise sigma=2,0.0,verified,True
+synthetic_texture.png,hybrid,gaussian noise sigma=5,0.02715,authentication_failed,False
+synthetic_texture.png,hybrid,JPEG q=95,0.0,verified,True
+synthetic_texture.png,hybrid,JPEG q=90,0.0,verified,True
+synthetic_texture.png,hybrid,JPEG q=75,0.00189,authentication_failed,False
+synthetic_texture.png,hybrid,JPEG q=50,0.31944,extraction_failed,False
+synthetic_texture.png,hybrid,resize 0.9 and back,0.09785,authentication_failed,False
+synthetic_texture.png,hybrid,resize 0.5 and back,0.46907,extraction_failed,False
+synthetic_texture.png,hybrid,crop 3px top-left,0.47601,extraction_failed,False
+synthetic_texture.png,hybrid,crop 8px top-left (grid-aligned),0.49053,extraction_failed,False
+synthetic_texture.png,hybrid,crop 16px bottom/right (grid-aligned),0.41162,authentication_failed,False
+synthetic_texture.png,hybrid,brightness +10,0.00189,authentication_failed,False
+synthetic_texture.png,hybrid,brightness +30,0.01894,authentication_failed,False
+synthetic_texture.png,hybrid,contrast x1.1,0.00758,authentication_failed,False
+synthetic_texture.png,hybrid,contrast x1.3,0.05619,authentication_failed,False
+synthetic_texture.png,dct,none (lossless),0.0,verified,True
+synthetic_texture.png,dct,gaussian noise sigma=1,0.0,verified,True
+synthetic_texture.png,dct,gaussian noise sigma=2,0.0,verified,True
+synthetic_texture.png,dct,gaussian noise sigma=5,0.03157,extraction_failed,False
+synthetic_texture.png,dct,JPEG q=95,0.0,verified,True
+synthetic_texture.png,dct,JPEG q=90,0.0,verified,True
+synthetic_texture.png,dct,JPEG q=75,0.0,verified,True
+synthetic_texture.png,dct,JPEG q=50,0.25316,authentication_failed,False
+synthetic_texture.png,dct,resize 0.9 and back,0.12689,authentication_failed,False
+synthetic_texture.png,dct,resize 0.5 and back,0.49306,extraction_failed,False
+synthetic_texture.png,dct,crop 3px top-left,0.48485,extraction_failed,False
+synthetic_texture.png,dct,crop 8px top-left (grid-aligned),0.49116,extraction_failed,False
+synthetic_texture.png,dct,crop 16px bottom/right (grid-aligned),0.41225,authentication_failed,False
+synthetic_texture.png,dct,brightness +10,0.00189,authentication_failed,False
+synthetic_texture.png,dct,brightness +30,0.01831,authentication_failed,False
+synthetic_texture.png,dct,contrast x1.1,0.00758,authentication_failed,False
+synthetic_texture.png,dct,contrast x1.3,0.05556,authentication_failed,False

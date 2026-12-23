@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INKSEAL — DCT-DST Watermarking Lab</title>
+<meta name="description" content="DCT-DST digital watermarking with AES-256-GCM authenticated encryption.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23111111'/%3E%3Cpath d='M8 20c4-10 6 6 10-4s4 2 6-4' stroke='%23ffffff' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="3" fill="#111111"/><path d="M6 20c4-11 6 6 10-4s5 3 10-5" stroke="#FFFFFF" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+      <div><b>INKSEAL</b><small>WATERMARKING LAB</small></div>
+    </div>
+    <nav class="nav" id="nav">
+      <a href="#dashboard" data-nav="dashboard"><span class="n">01</span>Dashboard</a>
+      <a href="#embed" data-nav="embed"><span class="n">02</span>Embed</a>
+      <a href="#verify" data-nav="verify"><span class="n">03</span>Verify</a>
+      <a href="#observatory" data-nav="observatory"><span class="n">04</span>Observatory</a>
+      <a href="#compare" data-nav="compare"><span class="n">05</span>Comparison</a>
+      <a href="#docs" data-nav="docs"><span class="n">06</span>Documentation</a>
+    </nav>
+    <div class="status" id="status"><span class="dot"></span><span id="status-text">Connecting…</span></div>
+  </aside>
+
+  <main>
+  <!-- ============================ 1. DASHBOARD ============================ -->
+  <section class="page" id="page-dashboard">
+    <div class="page-head">
+      <div class="eyebrow">DCT · DST · QIM · AES-256-GCM</div>
+      <h1>INKSEAL</h1>
+      <p>Cryptographically securing digital ownership through frequency-domain watermarking. Ownership metadata is encrypted with AES-256-GCM, then embedded into 8×8 luminance blocks with Quantization Index Modulation and recovered and authenticated later.</p>
+    </div>
+    <div class="row" style="margin-bottom:22px">
+      <a class="btn primary" href="#embed">Embed watermark →</a>
+      <a class="btn" href="#verify">Verify watermark</a>
+      <a class="btn" href="#observatory">Open Transform Observatory</a>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h4>Watermarking capacity</h4>
+        <div id="dash-capacity"><p class="empty">No image analysed in this session. Load an image on the Embed page to see its real capacity.</p></div>
+        <div class="eq" style="margin-top:12px">capacity_bits = eligible_blocks × 4
+required_bits = 32 + 8·(16 + 12 + L + 16)      L = metadata bytes</div>
+      </div>
+      <div class="card">
+        <h4>Recent operations (this session)</h4>
+        <ul class="ops" id="dash-ops"><li class="empty">Nothing yet. Operations you run appear here; nothing is stored on the server.</li></ul>
+      </div>
+    </div>
+    <h4 style="margin:26px 0 12px">Transform modes</h4>
+    <div class="grid g3" id="dash-modes"></div>
+    <h4 style="margin:26px 0 12px">Algorithm overview</h4>
+    <div class="card"><div class="grid g2">
+      <div class="steps">
+        <div class="step"><div class="num">1</div><div><b>Encrypt</b><span>Metadata JSON → AES-256-GCM, key from PBKDF2-HMAC-SHA256 (600,000 iterations), random 16-byte salt and 12-byte nonce.</span></div></div>
+        <div class="step"><div class="num">2</div><div><b>Frame</b><span>32-bit big-endian length header + salt‖nonce‖ciphertext‖tag, MSB-first bitstream.</span></div></div>
+        <div class="step"><div class="num">3</div><div><b>Transform</b><span>Image → YCrCb; luminance split into 8×8 blocks; DCT / DST / hybrid per mode.</span></div></div>
+      </div>
+      <div class="steps">
+        <div class="step"><div class="num">4</div><div><b>Embed (QIM)</b><span>One bit in each of four mid-frequency coefficients per block: (2,3) (3,2) (4,1) (1,4). DC untouched.</span></div></div>
+        <div class="step"><div class="num">5</div><div><b>Reconstruct</b><span>Inverse transform, 8-bit rendering with a closed-loop read-back check. Alpha preserved exactly.</span></div></div>
+        <div class="step"><div class="num">6</div><div><b>Verify</b><span>Re-run the same traversal, decode bits, read the header, decrypt and authenticate.</span></div></div>
+      </div>
+    </div></div>
+    <div class="notice warn" style="margin-top:18px">A successful verification shows that the metadata was encrypted with the supplied password and not altered. It is not proof of legal ownership or whole-image integrity. Robustness to compression, resizing or cropping is <b>not</b> assumed — see the Comparison page and docs for measured behaviour.</div>
+  </section>
+
+  <!-- ============================== 2. EMBED ============================== -->
+  <section class="page" id="page-embed">
+    <div class="page-head"><div class="eyebrow">Step 1</div><h1>Embed watermark</h1><p>Upload an image (PNG or JPEG), describe the owner, choose a password and a transform mode. The result is always a lossless PNG.</p></div>
+    <div class="split">
+      <form class="card" id="embed-form" autocomplete="off" novalidate>
+        <label class="drop" id="embed-drop" for="embed-file" tabindex="0">
+          <div id="embed-drop-inner"><b>Drop an image here</b><br><span class="small">or click to browse · PNG / JPEG</span></div>
+          <input type="file" id="embed-file" accept="image/png,image/jpeg" hidden>
+        </label>
+        <div style="height:16px"></div>
+        <label class="f">Owner name <input type="text" id="f-owner" maxlength="128" required placeholder="e.g. Alice Example"></label>
+        <div class="grid g2" style="gap:12px">
+          <label class="f"><span class="opt">Email (optional)</span><input type="email" id="f-email" maxlength="256"></label>
+          <label class="f"><span class="opt">Organisation (optional)</span><input type="text" id="f-org" maxlength="256"></label>
+        </div>
+        <label class="f"><span class="opt">Title (optional)</span><input type="text" id="f-title" maxlength="256"></label>
+        <label class="f"><span class="opt">Copyright notice (optional)</span><input type="text" id="f-copyright" maxlength="256"></label>
+        <label class="f"><span class="opt">Description (optional)</span><textarea id="f-desc" maxlength="256"></textarea></label>
+        <label class="f">Password (min. 8 characters)
+          <span class="pw"><input type="password" id="f-pass" autocomplete="new-password" required><button type="button" class="pwtoggle" data-target="f-pass">show</button></span>
+        </label>
+        <h4>Transform mode</h4>
+        <div class="modes" id="embed-modes"></div>
+        <label class="f">Embedding strength Δ: <b id="alpha-val" class="mono">15</b>
+          <input type="range" id="f-alpha" min="2" max="64" step="1" value="15">
+        </label>
+        <p class="small muted">Larger Δ moves coefficients further (lower PSNR/SSIM, more visible change) and widens the decision margin Δ/2 against small perturbations. It does not guarantee robustness: a perturbation larger than Δ/2 on a coefficient flips its bit, and operations such as JPEG compression, resizing or cropping may still destroy the watermark.</p>
+        <div class="notice hidden" id="embed-cap"></div>
+        <div style="height:14px"></div>
+        <button class="btn primary" type="submit" id="embed-btn" disabled style="width:100%">Encrypt &amp; embed</button>
+        <div class="bar indet hidden" id="embed-progress" style="margin-top:12px"><i></i></div>
+        <div class="err hidden" id="embed-err" role="alert"></div>
+      </form>
+
+      <div id="embed-out">
+        <div class="card" id="embed-placeholder"><p class="empty">Results appear here after embedding: original, watermarked and amplified-difference images, PSNR, SSIM, capacity use and encryption parameters, all computed by the backend from the actual pixels.</p></div>
+        <div class="hidden" id="embed-result">
+          <div class="card">
+            <div class="imgs">
+              <figure><img id="r-orig" alt="Original"><figcaption>Original</figcaption></figure>
+              <figure><img id="r-wm" alt="Watermarked"><figcaption>Watermarked (PNG)</figcaption></figure>
+              <figure><img id="r-heat" alt="Difference heatmap"><figcaption id="r-heat-cap">Amplified difference</figcaption></figure>
+            </div>
+            <div class="row" style="margin-top:16px">
+              <a class="btn primary" id="r-download" download="watermarked.png">Download watermarked PNG</a>
+              <a class="btn" href="#verify" id="r-to-verify">Verify this image</a>
+              <a class="btn" href="#observatory" id="r-to-obs">Inspect in Observatory</a>
+            </div>
+          </div>
+          <div class="card"><h4>Quality &amp; capacity</h4><div class="tiles" id="r-tiles"></div></div>
+          <div class="grid g2" style="margin-top:18px">
+            <div class="card" style="margin:0"><h4>Encryption</h4><table class="kv" id="r-enc"></table></div>
+            <div class="card" style="margin:0"><h4>Embedding</h4><table class="kv" id="r-emb"></table></div>
+          </div>
+          <div class="card"><h4>Mean |coefficient| by frequency index — original vs watermarked</h4>
+            <p class="small muted" id="spec-desc"></p>
+            <div class="grid g2"><div class="mx"><div class="sub">original</div><table class="mx-t" id="spec-o"></table></div><div class="mx"><div class="sub">watermarked</div><table class="mx-t" id="spec-w"></table></div></div>
+            <p class="small faint">Green outlines mark the four embedding coefficients. Colour = mean magnitude on a log scale.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================= 3. VERIFY ============================== -->
+  <section class="page" id="page-verify">
+    <div class="page-head"><div class="eyebrow">Step 2</div><h1>Verify watermark</h1><p>Upload the watermarked image, supply the password and the same transform mode and strength used for embedding. Metadata is shown only after it has been authenticated.</p></div>
+    <div class="split">
+      <form class="card" id="verify-form" autocomplete="off" novalidate>
+        <label class="drop" id="verify-drop" for="verify-file" tabindex="0">
+          <div id="verify-drop-inner"><b>Drop the watermarked image</b><br><span class="small">or click to browse · PNG (lossless) recommended</span></div>
+          <input type="file" id="verify-file" accept="image/png,image/jpeg" hidden>
+        </label>
+        <div class="row" style="margin:10px 0 16px"><button type="button" class="btn sm hidden" id="verify-use-last">Use last embedded image</button></div>
+        <label class="f">Password
+          <span class="pw"><input type="password" id="v-pass" autocomplete="off"><button type="button" class="pwtoggle" data-target="v-pass">show</button></span>
+        </label>
+        <h4>Transform mode</h4>
+        <div class="modes" id="verify-modes"></div>
+        <label class="f">Embedding strength Δ <input type="number" id="v-alpha" min="2" max="64" step="1" value="15"></label>
+        <button class="btn primary" type="submit" id="verify-btn" disabled style="width:100%">Extract &amp; verify</button>
+        <div class="bar indet hidden" id="verify-progress" style="margin-top:12px"><i></i></div>
+        <div class="err hidden" id="verify-err" role="alert"></div>
+      </form>
+      <div id="verify-out"><div class="card"><p class="empty">The verdict appears here: <b>Verified</b>, <b>Authentication failed</b> (wrong password or altered encrypted payload) or <b>Extraction failed</b> (invalid image, damaged watermark or incompatible configuration).</p></div></div>
+    </div>
+  </section>
+
+  <!-- ========================== 4. OBSERVATORY ============================ -->
+  <section class="page" id="page-observatory">
+    <div class="page-head"><div class="eyebrow">Real backend data</div><h1>Transform Observatory</h1><p>Inspect one 8×8 luminance block through every transform. All numbers are computed by the server from the pixels of the images you supply — nothing here is sample data.</p></div>
+    <div class="card">
+      <div class="grid g2">
+        <div>
+          <div class="row" style="margin-bottom:10px">
+            <button class="btn sm" id="obs-use-last" type="button">Use last embed result</button>
+            <span class="small muted">or upload both images:</span>
+          </div>
+          <div class="grid g2" style="gap:10px">
+            <label class="f">Original <input type="file" id="obs-orig" accept="image/png,image/jpeg"></label>
+            <label class="f">Watermarked <input type="file" id="obs-wm" accept="image/png,image/jpeg"></label>
+          </div>
+          <div class="grid g2" style="gap:10px">
+            <label class="f">Transform mode <select id="obs-mode"></select></label>
+            <label class="f">Strength Δ <input type="number" id="obs-alpha" min="2" max="64" step="1" value="15"></label>
+          </div>
+          <div class="grid g2" style="gap:10px">
+            <label class="f">Block row <input type="number" id="obs-row" min="0" value="0"></label>
+            <label class="f">Block column <input type="number" id="obs-col" min="0" value="0"></label>
+          </div>
+          <div class="row"><button class="btn primary" type="button" id="obs-go" disabled>Inspect block</button><span class="small muted" id="obs-info"></span></div>
+          <div class="err hidden" id="obs-err" role="alert"></div>
+        </div>
+        <div>
+          <div id="obs-canvas-wrap" class="hidden"><canvas id="obs-canvas"></canvas></div>
+          <p class="small faint" id="obs-canvas-hint">Click the image to choose a block once images are loaded.</p>
+        </div>
+      </div>
+    </div>
+    <div id="obs-out" class="hidden">
+      <div class="card" style="margin-top:18px">
+        <div class="row" style="justify-content:space-between">
+          <div><h3 id="obs-title" style="margin:0"></h3><div id="obs-flags" class="row" style="margin-top:8px"></div></div>
+          <div class="legend"><span>negative</span><i></i><span>positive</span></div>
+        </div>
+      </div>
+      <div class="mx-grid" style="margin-top:18px" id="obs-matrices"></div>
+      <div class="grid g2" style="margin-top:18px">
+        <div class="card" style="margin:0"><h4>Selected coefficient</h4><div id="obs-detail"><p class="empty">Click a cell. Green-outlined cells are the four embedding coefficients and show full QIM details.</p></div></div>
+        <div class="card" style="margin:0"><h4>Block colour information</h4><div id="obs-colour"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 5. COMPARISON =========================== -->
+  <section class="page" id="page-compare">
+    <div class="page-head"><div class="eyebrow">Experiment</div><h1>Algorithm comparison</h1><p>Embeds the same encrypted payload bits into the same image with all three modes at the same strength, then verifies each result. Outcomes describe this image only and do not establish that any mode is generally better.</p></div>
+    <div class="split">
+      <form class="card" id="cmp-form" autocomplete="off" novalidate>
+        <label class="drop" id="cmp-drop" for="cmp-file" tabindex="0"><div id="cmp-drop-inner"><b>Drop an image</b><br><span class="small">or click to browse</span></div><input type="file" id="cmp-file" accept="image/png,image/jpeg" hidden></label>
+        <div class="row" style="margin:10px 0 16px"><button type="button" class="btn sm hidden" id="cmp-use-embed">Use the Embed-page image</button></div>
+        <label class="f">Owner name <input type="text" id="c-owner" maxlength="128" value=""></label>
+        <label class="f">Password <span class="pw"><input type="password" id="c-pass" autocomplete="new-password"><button type="button" class="pwtoggle" data-target="c-pass">show</button></span></label>
+        <label class="f">Embedding strength Δ <input type="number" id="c-alpha" min="2" max="64" step="1" value="15"></label>
+        <button class="btn primary" type="submit" id="cmp-btn" disabled style="width:100%">Run comparison</button>
+        <div class="bar indet hidden" id="cmp-progress" style="margin-top:12px"><i></i></div>
+        <div class="err hidden" id="cmp-err" role="alert"></div>
+      </form>
+      <div id="cmp-out"><div class="card"><p class="empty">Run the comparison to see PSNR, SSIM, capacity, time, extraction result and difference heatmaps for Pure DCT, Checkerboard DCT-DST and Hybrid DCT-DST.</p></div></div>
+    </div>
+  </section>
+
+  <!-- =========================== 6. DOCUMENTATION ========================= -->
+  <section class="page doc" id="page-docs">
+    <div class="page-head"><div class="eyebrow">Reference</div><h1>Documentation</h1><p>How the system works, with the exact conventions this implementation uses.</p>
+      <div class="toc" style="margin-top:14px"><a href="#docs" data-jump="d-wm">Watermarking</a><a href="#docs" data-jump="d-dom">Domains</a><a href="#docs" data-jump="d-dct">DCT</a><a href="#docs" data-jump="d-dst">DST</a><a href="#docs" data-jump="d-qim">QIM</a><a href="#docs" data-jump="d-aes">AES-GCM</a><a href="#docs" data-jump="d-kdf">PBKDF2</a><a href="#docs" data-jump="d-pay">Payload</a><a href="#docs" data-jump="d-ext">Extraction</a><a href="#docs" data-jump="d-q">PSNR/SSIM</a><a href="#docs" data-jump="d-cap">Capacity</a></div></div>
+    <div class="card">
+    <section id="d-wm"><h2>Digital watermarking</h2>
+      <p>A digital watermark hides information inside media so that it travels with the file. Here the hidden information is encrypted ownership metadata. The watermark is <b>fragile-to-semi-fragile</b>: it survives lossless storage (PNG) exactly, but this project makes no claim of resistance to JPEG compression, resizing, cropping or editing — those are measured experimentally by <code>cli.py benchmark</code>.</p>
+      <svg viewBox="0 0 760 120" role="img" aria-label="Pipeline diagram"><g font-family="monospace" font-size="12" fill="#111111">
+        <rect x="4" y="30" width="96" height="60" rx="8" fill="#F7F7F5" stroke="#BDBDB5"/><text x="52" y="64" text-anchor="middle">metadata</text>
+        <rect x="130" y="30" width="108" height="60" rx="8" fill="#F7F7F5" stroke="#C81E1E"/><text x="184" y="56" text-anchor="middle">AES-256-GCM</text><text x="184" y="74" text-anchor="middle" fill="#525252">PBKDF2 key</text>
+        <rect x="268" y="30" width="96" height="60" rx="8" fill="#F7F7F5" stroke="#BDBDB5"/><text x="316" y="56" text-anchor="middle">length +</text><text x="316" y="74" text-anchor="middle">bitstream</text>
+        <rect x="394" y="30" width="112" height="60" rx="8" fill="#F7F7F5" stroke="#14532D"/><text x="450" y="56" text-anchor="middle">8×8 DCT/DST</text><text x="450" y="74" text-anchor="middle" fill="#525252">on Y channel</text>
+        <rect x="536" y="30" width="86" height="60" rx="8" fill="#F7F7F5" stroke="#14532D"/><text x="579" y="64" text-anchor="middle">QIM</text>
+        <rect x="652" y="30" width="100" height="60" rx="8" fill="#F7F7F5" stroke="#BDBDB5"/><text x="702" y="56" text-anchor="middle">inverse +</text><text x="702" y="74" text-anchor="middle">PNG</text>
+        <g stroke="#525252" stroke-width="1.5" fill="none"><path d="M100 60h28M238 60h28M364 60h28M506 60h28M622 60h28"/></g></g></svg>
+    </section>
+    <section id="d-dom"><h2>Spatial and frequency domains</h2>
+      <p>The <b>spatial domain</b> is the pixel grid <code>x[m,n]</code>. The <b>frequency domain</b> re-expresses each 8×8 block as a weighted sum of fixed oscillating patterns; the weights are the coefficients. Embedding in coefficients spreads each bit's pixel change over the whole 8×8 block (a smooth pattern rather than a single speckled pixel) and lets us choose which spatial frequencies are touched.</p>
+      <p><b>DC</b> (0,0) = block average. <b>AC</b> = all others. <b>Low frequencies</b> (u+v ≤ 2) carry coarse shape — changing them is very visible. <b>High frequencies</b> (u+v ≥ 7) carry fine detail/noise and are the first to be lost to compression. <b>Mid frequencies</b> are the compromise used here: (2,3) (3,2) (4,1) (1,4).</p>
+      <svg viewBox="0 0 560 190" aria-label="8x8 coefficient map" style="max-width:560px"><g id="doc-grid"></g></svg>
+    </section>
+    <section id="d-dct"><h2>DCT-II (orthonormal)</h2>
+      <div class="eq">X[u,v] = α(u) α(v) Σₘ Σₙ x[m,n] cos(π(2m+1)u / 16) cos(π(2n+1)v / 16)
+α(0) = √(1/8),  α(k>0) = √(2/8)        m,n,u,v ∈ {0..7}</div>
+      <p>Implemented with <code>scipy.fft.dctn(type=2, norm="ortho")</code>. Orthonormal means the transform matrix <i>C</i> satisfies <i>C·Cᵀ = I</i>, so inversion is the transpose and energy is preserved. The DC coefficient equals 8 × the block mean and is never modified.</p></section>
+    <section id="d-dst"><h2>DST-II (orthonormal)</h2>
+      <div class="eq">X[u,v] = β(u) β(v) Σₘ Σₙ x[m,n] sin(π(2m+1)(u+1) / 16) sin(π(2n+1)(v+1) / 16)
+β(k) = √(2/8) for k &lt; 7,   β(7) = √(1/8)</div>
+      <p>Implemented as two separable passes of <code>scipy.fft.dst(type=2, norm="ortho")</code> (rows, then columns); the inverse uses <code>idst(type=2)</code> so conventions match exactly. DST uses sines: index <i>k</i> is frequency <i>k+1</i>, there is no DC term, and basis functions vanish at the block edge, so a flat block produces energy in several coefficients rather than one. <b>Hybrid</b> mode applies DCT along each row and DST down each column; <b>Checkerboard</b> uses DCT where (block_row + block_col) is even and DST where it is odd.</p></section>
+    <section id="d-qim"><h2>Quantization Index Modulation</h2>
+      <div class="eq">embed:   k = 2·round((c/Δ − b)/2) + b ,   c′ = Δ·k
+extract: b = round(c′/Δ) mod 2</div>
+      <p>The lattice Δ·ℤ is split into even multiples (bit 0) and odd multiples (bit 1). Embedding moves a coefficient to the nearest point of its bit's sub-lattice (change ≤ Δ); decoding picks the nearest lattice point and reads its parity. Bits survive any later perturbation below Δ/2 per coefficient.</p>
+      <svg viewBox="0 0 640 90" aria-label="QIM lattice"><g font-family="monospace" font-size="11"><line x1="20" y1="45" x2="620" y2="45" stroke="#BDBDB5"/>
+        <g id="doc-qim"></g></g></svg>
+      <p><b>Trade-off.</b> Raising Δ increases distortion (PSNR/SSIM fall) and widens the Δ/2 decision margin. It does not make the watermark robust against operations that move coefficients by more than Δ/2 or that change the block grid (cropping, resizing). Default Δ = 15.</p></section>
+    <section id="d-aes"><h2>AES-256-GCM</h2>
+      <p>Authenticated encryption: confidentiality plus a 128-bit tag that fails verification if <i>any</i> ciphertext, nonce or key bit differs. Provided by the <code>cryptography</code> library (<code>AESGCM</code>); no cipher code is hand-written. A fixed associated-data string <code>INKSEAL-v1</code> binds the ciphertext to this format. GCM cannot tell a wrong password from tampering, so both appear as "authentication failed".</p></section>
+    <section id="d-kdf"><h2>PBKDF2-HMAC-SHA256</h2>
+      <div class="eq">key = PBKDF2(HMAC-SHA256, password, salt, 600 000 iterations, 32 bytes)</div>
+      <p>Stretches a human password into a 256-bit key and slows brute-force guessing. The 16-byte random salt is stored in the payload so identical passwords yield different keys; passwords are NFKC-normalised, UTF-8 encoded and never logged. The strength of the scheme is bounded by the strength of the password.</p></section>
+    <section id="d-pay"><h2>Payload structure</h2>
+      <svg viewBox="0 0 760 100" aria-label="Payload layout"><g font-family="monospace" font-size="12" fill="#111111" text-anchor="middle">
+        <rect x="4" y="30" width="110" height="46" fill="#F7F7F5" stroke="#C81E1E"/><text x="59" y="50">LENGTH</text><text x="59" y="66" fill="#525252">32 bits, BE</text>
+        <rect x="114" y="30" width="130" height="46" fill="#F7F7F5" stroke="#14532D"/><text x="179" y="50">SALT</text><text x="179" y="66" fill="#525252">16 bytes</text>
+        <rect x="244" y="30" width="110" height="46" fill="#F7F7F5" stroke="#14532D"/><text x="299" y="50">NONCE</text><text x="299" y="66" fill="#525252">12 bytes</text>
+        <rect x="354" y="30" width="270" height="46" fill="#F7F7F5" stroke="#14532D"/><text x="489" y="50">CIPHERTEXT</text><text x="489" y="66" fill="#525252">L bytes (UTF-8 JSON)</text>
+        <rect x="624" y="30" width="130" height="46" fill="#F7F7F5" stroke="#14532D"/><text x="689" y="50">GCM TAG</text><text x="689" y="66" fill="#525252">16 bytes</text></g></svg>
+      <p>Bits are written most-significant-bit first. Stream bit <i>i</i> goes to the <i>i</i>⁄4-th eligible block (row-major) and coefficient <code>coords[i mod 4]</code>. Metadata is canonical JSON: sorted keys, compact separators.</p></section>
+    <section id="d-ext"><h2>Extraction</h2>
+      <p>Same YCrCb conversion, same eligible-block traversal, same transform per block, QIM decode → read 32-bit length → validate it against the safety limit (16 KiB) and the image capacity <i>before</i> allocating → read exactly that many bits → AES-GCM decrypt. Outcomes: <code>verified</code>, <code>authentication_failed</code>, <code>extraction_failed</code> (no/invalid header, corrupted payload), <code>insufficient_capacity</code>, <code>invalid_image</code>. When the header is invalid the server probes other modes/strengths and reports a hint if one fits.</p></section>
+    <section id="d-q"><h2>PSNR, SSIM, MSE</h2>
+      <div class="eq">MSE  = mean (a − b)²
+PSNR = 10 · log₁₀(255² / MSE)  dB    (∞ if MSE = 0)
+SSIM = structural similarity, scikit-image, 7×7 window, range 255</div>
+      <p>These measure visual fidelity between the original and the watermarked image. They say nothing about cryptographic integrity or resistance to attacks.</p></section>
+    <section id="d-cap"><h2>Capacity</h2>
+      <div class="eq">eligible blocks E = complete 8×8 blocks (alpha all 255 for RGBA)
+capacity bits  = 4·E
+required bits  = 32 + 8·(16 + 12 + L + 16)</div>
+      <p>Example: 512×512 opaque image → 4 096 blocks → 16 384 bits = 2 048 bytes. 200 bytes of metadata need 32 + 8·244 = 1 984 bits (≈ 12 %). Embedding is refused — never truncated — when the image is too small; partially/fully transparent blocks and edge remainders are skipped.</p></section>
+    </div>
+  </section>
+  </main>
+</div>
+<script src="vendor/chart.umd.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
