@@ -12,7 +12,7 @@
    White + warm paper surfaces, near-black ink; crimson and forest green reserved for function. */
 :root {
   --bg-primary: #FFFFFF; --bg-subtle: #F7F7F5;
-  --text-primary: #111111; --text-secondary: #525252; --text-faint: #8A8A85;
+  --text-primary: #111111; --text-secondary: #525252; --text-faint: #6B6B66;
   --border-hairline: #E5E5E0; --border-strong: #111111;
   --accent-red: #C81E1E; --accent-green: #14532D;
   --tint-green: #F0FDF4; --tint-red: #FEF2F2;
@@ -157,3 +157,21 @@ canvas.chart { max-height: 260px; }
 table.cmp td, table.cmp th { word-break: normal; overflow-wrap: normal; }
 table.cmp td:first-child { white-space: nowrap; font-family: var(--sans); font-size: .88rem; }
 #cmp-out { overflow-x: auto; }
+
+/* refinement: observatory, accessibility, small screens */
+.skip { position: absolute; left: -999px; } .skip:focus { left: 8px; top: 8px; z-index: 20; background: #fff; padding: 8px 12px; }
+.scroll { overflow-x: auto; max-width: 100%; } .wide svg { min-width: 680px; }
+.drop:focus-within, .drop:focus-visible { border-color: var(--accent-red); }
+.group { margin: 30px 0 4px; }
+.mx-grid { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+figure.mx { margin: 0; padding: 14px; min-width: 0; } .mx figcaption { margin: 0 0 8px; } .mx figcaption b { display: block; font-size: .8rem; color: var(--text-primary); }
+table.mx-t { font-size: .7rem; font-variant-numeric: tabular-nums; } table.mx-t td.dc { border: 2px dashed #8A8A85; }
+table.coefs th { width: auto; } table.coefs { min-width: 560px; } table.coefs tr.sel td { background: var(--tint-red); }
+.lattice { width: 100%; max-width: 760px; display: block; font: 11px var(--mono); }
+#obs-detail { margin-top: 20px; }
+.toc a, .btn { min-height: 32px; }
+@media (max-width: 820px) { .imgs2 { grid-template-columns: 1fr; } .card { padding: 16px; } table.mx-t { font-size: .62rem; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .bar.indet > i { animation: none; } }
+main { min-width: 0; }
+@media (max-width: 820px) { .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; } .side { min-width: 0; } #page-observatory .g2 { grid-template-columns: minmax(0, 1fr); } }
+.mx-grid > figure.mx { margin: 0; }

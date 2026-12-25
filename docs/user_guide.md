@@ -5,7 +5,7 @@
 2. **Embed**: drop a PNG/JPEG, enter owner name and a password (≥ 8 characters), choose mode and Δ. The capacity box tells you whether it fits.
    Click *Encrypt & embed*, review PSNR/SSIM and the difference heatmap, then *Download watermarked PNG*.
 3. **Verify**: upload the PNG, enter the same password, mode and Δ. Three outcomes: **Verified**, **Authentication failed** (wrong password or altered payload), **Extraction failed** (no/damaged watermark or wrong configuration).
-4. **Observatory**: *Use last embed result* (or upload both images), click an image block; inspect DCT/DST/hybrid matrices, the QIM matrix and per-coefficient values.
+4. **Observatory**: *Use last embed result* (or upload both images), then click an image block or use the Left/Right/Up/Down buttons. Compare the four QIM positions, select a coefficient (mouse or arrow keys) to see its lattice diagram, and inspect pixel, coefficient and reconstruction matrices.
 5. **Comparison**: same image, payload and Δ across the three modes.
 
 ## Tips

@@ -39,7 +39,7 @@ const PAGES = ['dashboard', 'embed', 'verify', 'observatory', 'compare', 'docs']
 function route() {
   const name = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard';
   PAGES.forEach(p => $('#page-' + p).classList.toggle('active', p === name));
-  $$('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === name));
+  $$('[data-nav]').forEach(a => { const on = a.dataset.nav === name; a.classList.toggle('active', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   if (name === 'verify') refreshVerifyUi();
   if (name === 'compare') refreshCmpUi();
   window.scrollTo(0, 0);
@@ -57,6 +57,7 @@ function bindDrop(drop, input, onFile, innerId) {
     onFile(f);
   };
   input.addEventListener('change', () => set(input.files[0]));
+  drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
   ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
   drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) { try { input.files = e.dataTransfer.files; } catch {} set(f); } });
@@ -70,7 +71,7 @@ function buildModes(container, name, selected) {
 }
 const getMode = name => ($(`input[name="${name}"]:checked`) || {}).value || 'checkerboard';
 $$('.pwtoggle').forEach(b => b.addEventListener('click', () => {
-  const i = $('#' + b.dataset.target); const t = i.type === 'password'; i.type = t ? 'text' : 'password'; b.textContent = t ? 'hide' : 'show';
+  const i = $('#' + b.dataset.target); const t = i.type === 'password'; i.type = t ? 'text' : 'password'; b.textContent = t ? 'hide' : 'show'; b.setAttribute('aria-pressed', String(t));
 }));
 
 /* colour scales */
@@ -86,7 +87,7 @@ const darkBg = c => (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) < 140;
 function renderMatrix(table, m, o = {}) {
   table.replaceChildren();
   const flat = m.flat();
-  const maxAbs = Math.max(...flat.map(Math.abs), 1e-9);
+  const maxAbs = Math.max(...(o.skipDc ? flat.slice(1) : flat).map(Math.abs), 1e-9);
   const lo = Math.min(...flat), hi = Math.max(...flat);
   const mid = new Set((o.mid || []).map(c => c.join(',')));
   m.forEach((row, u) => { const tr = h('tr'); row.forEach((v, c) => {
@@ -95,10 +96,19 @@ function renderMatrix(table, m, o = {}) {
     else if (o.mode === 'log') bg = seqColor(Math.log1p(Math.abs(v)) / Math.log1p(maxAbs));
     else bg = divColor(Math.sign(v) * Math.sqrt(Math.abs(v)), Math.sqrt(maxAbs));
     const d = o.dec ?? (Math.abs(v) >= 100 ? 0 : 1);
-    const td = h('td', { title: `(${u},${c}) = ${v}`, text: Number(v).toFixed(d) });
+    const td = h('td', { title: `(${u},${c}) = ${v}`, text: (o.signed && +v.toFixed(d) > 0 ? '+' : '') + Number(v).toFixed(d) });
+    if (o.skipDc && !u && !c) { bg = [236, 236, 230]; td.classList.add('dc'); td.title += ' (DC, outside the colour scale)'; }
     td.style.background = rgbCss(bg); td.style.color = darkBg(bg) ? '#fff' : '#111';
     if (mid.has(u + ',' + c)) td.classList.add('mid');
-    if (o.onClick) td.addEventListener('click', () => o.onClick(u, c, td));
+    if (o.onClick) {
+      Object.entries({ tabindex: u || c ? -1 : 0, role: 'button', 'aria-label': td.title }).forEach(([k, x]) => td.setAttribute(k, x));
+      td.addEventListener('click', () => o.onClick(u, c));
+      td.addEventListener('keydown', e => {
+        const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onClick(u, c); }
+        else if (step) { e.preventDefault(); const n = table.rows[u + step[0]]?.cells[c + step[1]]; if (n) { td.tabIndex = -1; n.tabIndex = 0; n.focus(); o.onClick(u + step[0], c + step[1]); } }
+      });
+    }
     tr.append(td); }); table.append(tr); });
 }
 
@@ -234,6 +244,10 @@ function renderVerdict(j) {
     out.append(h('div', { class: 'card' }, h('h4', { text: 'Authenticated owner information' }),
       h('table', { class: 'kv' }, Object.entries(j.metadata).map(([k, v]) => h('tr', {}, h('th', { text: labels[k] || k }), h('td', { text: String(v) }))))));
   }
+  const causes = { authfail: ['The password is wrong.', 'The encrypted payload was modified. AES-GCM cannot tell these two apart.'],
+    extractfail: ['The transform mode or strength differs from the one used to embed.', 'The image was recompressed, resized, cropped or edited.', 'The image has no INKSEAL watermark.'] }[cls];
+  if (causes && !['invalid_image', 'invalid_parameters', 'insufficient_capacity'].includes(j.status)) out.append(h('div', { class: 'card' }, h('h4', { text: 'Possible causes' }), h('ul', {}, causes.map(t => h('li', { text: t })))));
+  out.append(h('p', { class: 'row' }, h('span', { class: 'pill', text: 'mode: ' + j.diagnostics.transform_mode }), h('span', { class: 'pill', text: 'Δ = ' + j.diagnostics.embedding_strength })));
   const hint = j.diagnostics.configuration_hint;
   if (hint) {
     out.append(h('div', { class: 'notice', style: 'margin-top:14px' }, `A plausible watermark header was found with mode “${hint.transform_mode}” and strength ${hint.embedding_strength}. `,
@@ -265,10 +279,16 @@ async function loadObsCanvas() {
   cv.width = Math.round(bmp.width * scale); cv.height = Math.round(bmp.height * scale);
   show($('#obs-canvas-wrap')); show($('#obs-canvas-hint'), false);
   const gr = Math.floor(bmp.height / 8), gc = Math.floor(bmp.width / 8);
-  $('#obs-row').max = gr - 1; $('#obs-col').max = gc - 1;
+  $('#obs-row').max = gr - 1; $('#obs-col').max = gc - 1; clampBlock();
   $('#obs-info').textContent = `${bmp.width}×${bmp.height}px · ${gr}×${gc} blocks`;
   drawObsCanvas(); if (state.obsWm) inspect();
 }
+function clampBlock() { ['#obs-row', '#obs-col'].forEach(s => { const e = $(s); e.value = Math.max(0, Math.min(+e.max || 0, Math.floor(+e.value || 0))); }); }
+$$('[data-step]').forEach(b => b.addEventListener('click', () => {
+  if (!state.obsBmp) return;
+  const [dr, dc] = b.dataset.step.split(',').map(Number);
+  $('#obs-row').value = +$('#obs-row').value + dr; $('#obs-col').value = +$('#obs-col').value + dc; clampBlock(); drawObsCanvas(); inspect();
+}));
 function drawObsCanvas() {
   const cv = $('#obs-canvas'), ctx = cv.getContext('2d'); if (!state.obsBmp) return;
   ctx.drawImage(state.obsBmp, 0, 0, cv.width, cv.height);
@@ -281,62 +301,109 @@ $('#obs-canvas').addEventListener('click', e => {
   const x = (e.clientX - rect.left) * k, y = (e.clientY - rect.top) * k, s = 8 * state.obsScale;
   $('#obs-col').value = Math.min(+$('#obs-col').max, Math.floor(x / s)); $('#obs-row').value = Math.min(+$('#obs-row').max, Math.floor(y / s)); drawObsCanvas(); inspect();
 });
-['obs-row', 'obs-col', 'obs-mode', 'obs-alpha'].forEach(id => $('#' + id).addEventListener('change', () => { drawObsCanvas(); if (state.obsOrig && state.obsWm) inspect(); }));
+['obs-row', 'obs-col', 'obs-mode', 'obs-alpha'].forEach(id => $('#' + id).addEventListener('change', () => { clampBlock(); drawObsCanvas(); if (state.obsOrig && state.obsWm) inspect(); }));
 $('#obs-go').addEventListener('click', inspect);
 
+let inspectSeq = 0;
 async function inspect() {
   if (!state.obsOrig || !state.obsWm) return;
   setErr('obs-err');
   const fd = new FormData(); fd.append('original', state.obsOrig); fd.append('watermarked', state.obsWm);
   fd.append('block_row', $('#obs-row').value); fd.append('block_col', $('#obs-col').value); fd.append('transform_mode', $('#obs-mode').value); fd.append('alpha', $('#obs-alpha').value);
-  try { state.obsData = await api('/api/inspect', fd); renderObservatory(state.obsData); } catch (e) { setErr('obs-err', e.message); }
+  const seq = ++inspectSeq;
+  try { const j = await api('/api/inspect', fd); if (seq !== inspectSeq) return; state.obsData = j; renderObservatory(j); }
+  catch (e) { if (seq !== inspectSeq) return; show($('#obs-out'), false); setErr('obs-err', e.message); }
 }
 const KIND = { dct: 'DCT-II', dst: 'DST-II', hybrid: 'Hybrid (DCT rows · DST columns)' };
 function renderObservatory(d) {
   show($('#obs-out'));
-  $('#obs-title').textContent = `Block (${d.block_row}, ${d.block_col}) — pixels (${d.pixel_origin[1]}…${d.pixel_origin[1] + 7}, ${d.pixel_origin[0]}…${d.pixel_origin[0] + 7})`;
-  const flags = $('#obs-flags'); flags.replaceChildren(
-    h('span', { class: 'pill', text: 'mode transform: ' + KIND[d.block_transform] }),
+  $('#obs-title').textContent = `Block (${d.block_row}, ${d.block_col}): rows ${d.pixel_origin[0]}–${d.pixel_origin[0] + 7}, columns ${d.pixel_origin[1]}–${d.pixel_origin[1] + 7}`;
+  const bits = d.coefficient_details.filter(x => x.embedded).map(x => x.stream_bit_index);
+  $('#obs-flags').replaceChildren(
+    h('span', { class: 'pill', text: 'transform: ' + KIND[d.block_transform] }),
     h('span', { class: 'pill ' + (d.eligible ? 'ok' : 'bad'), text: d.eligible ? 'eligible' : 'skipped (transparent)' }),
-    h('span', { class: 'pill ' + (d.watermark_detected ? 'ok' : 'warn'), text: d.watermark_detected ? 'watermark header found' : 'no watermark header' }),
-    h('span', { class: 'pill ' + (d.used_for_payload ? 'ok' : ''), text: d.used_for_payload ? `carries payload bits ${d.coefficient_details[0].stream_bit_index}–${d.coefficient_details[d.coefficient_details.length - 1].stream_bit_index ?? '…'}` : 'not used for payload' }));
-  const mid = d.mid_frequency_coordinates;
-  const defs = [
-    ['Original block (Y)', 'luminance, 0–255', d.original_block, { mode: 'seq', dec: 0 }],
-    ['DCT coefficients', 'orthonormal DCT-II of the original', d.dct_coefficients, { mid }],
-    ['DST coefficients', 'orthonormal DST-II of the original', d.dst_coefficients, { mid }],
-    ['Hybrid coefficients', 'DCT on rows, DST on columns', d.hybrid_coefficients, { mid }],
-    ['QIM-modified matrix', `selected mode (${KIND[d.block_transform]}): embedded positions snapped to the lattice, Δ=${d.embedding_strength}`, d.qim_modified_coefficients, { mid }],
-    ['Reconstructed block', 'inverse transform of the QIM matrix (before 8-bit rounding)', d.reconstructed_block, { mode: 'seq', dec: 1 }],
-    ['Difference matrix', 'watermarked − original pixels', d.difference_matrix, { dec: 0 }],
-    ['Watermarked coefficients', 'actual coefficients read back from the watermarked image', d.watermarked_coefficients, { mid }]];
-  const grid = $('#obs-matrices'); grid.replaceChildren();
-  defs.forEach(([t, sub, m, o], i) => {
-    const table = h('table', { class: 'mx-t' });
-    grid.append(h('div', { class: 'card mx', style: 'margin:0' }, h('h4', { text: `${i + 1}. ${t}` }), h('div', { class: 'sub', text: sub }), table));
-    renderMatrix(table, m, Object.assign({}, o, { onClick: (u, c) => selectCell(u, c) }));
+    h('span', { class: 'pill ' + (d.watermark_detected ? 'ok' : 'warn'), text: d.watermark_detected ? 'watermark header found' : 'no watermark header at these settings' }),
+    h('span', { class: 'pill ' + (bits.length ? 'ok' : ''), text: bits.length ? `carries stream bits ${bits[0]}–${bits[bits.length - 1]}` : 'carries no payload' }));
+  renderCoefTable(d);
+  const mid = d.mid_frequency_coordinates, co = d.original_coefficients, cw = d.watermarked_coefficients;
+  const delta = cw.map((row, u) => row.map((v, c) => v - co[u][c]));
+  const coef = { mid, skipDc: true, signed: true };
+  const groups = [
+    ['Pixels', 'Luminance (Y) before and after embedding.', [
+      ['Original block', 'Y, 0–255', d.original_block, { mode: 'seq', dec: 0 }],
+      ['Watermarked block', 'Y, 0–255', d.watermarked_block, { mode: 'seq', dec: 0 }],
+      ['Pixel difference', 'watermarked − original', d.difference_matrix, { dec: 0, signed: true }]]],
+    [`Coefficients in the selected transform (${KIND[d.block_transform]})`, 'Green outlines mark the four QIM positions.', [
+      ['Original c', 'forward transform of the original', co, coef],
+      ['Watermarked c′', 'measured from the watermarked image', cw, coef],
+      ['Change c′ − c', 'includes 8-bit rounding and clipping', delta, { mid, signed: true }]]],
+    ['QIM reconstruction', `Positions carrying payload are set to their lattice targets (Δ = ${d.embedding_strength}), using the bits read back from the watermarked image.`, [
+      ['QIM-modified matrix', 'original with target values', d.qim_modified_coefficients, coef],
+      ['Reconstructed block', 'inverse transform, before 8-bit rounding', d.reconstructed_block, { mode: 'seq', dec: 1 }]]],
+    ['The original block under each transform', 'For comparison. Only the selected transform is used for this block.', [
+      ['DCT-II', 'orthonormal', d.dct_coefficients, coef], ['DST-II', 'orthonormal', d.dst_coefficients, coef],
+      ['Hybrid', 'DCT rows, DST columns', d.hybrid_coefficients, coef]]]];
+  const box = $('#obs-matrices'); box.replaceChildren();
+  groups.forEach(([title, note, items]) => {
+    const grid = h('div', { class: 'mx-grid' });
+    items.forEach(([t, sub, m, o]) => {
+      const table = h('table', { class: 'mx-t', 'aria-label': `${t}, ${sub}` });
+      grid.append(h('figure', { class: 'card mx' }, h('figcaption', {}, h('b', { text: t }), h('span', { text: sub })), table));
+      renderMatrix(table, m, Object.assign({}, o, { onClick: o.mid ? selectCell : null }));
+    });
+    box.append(h('h3', { class: 'group', text: title }), h('p', { class: 'small muted', text: note }), grid);
   });
-  state.obsSel ? selectCell(...state.obsSel) : selectCell(...mid[0]);
+  selectCell(...(state.obsSel || mid[0]));
   renderColour(d);
+}
+function renderCoefTable(d) {
+  const head = ['Position', 'Original c', 'QIM target', 'Measured c′', 'Parity', 'Stream bit'];
+  $('#obs-coefs').replaceChildren(h('tr', {}, head.map(t => h('th', { scope: 'col', text: t }))),
+    ...d.coefficient_details.map(x => h('tr', { 'data-pos': `${x.row},${x.col}` },
+      h('td', {}, h('button', { type: 'button', class: 'btn sm', onclick: () => selectCell(x.row, x.col) }, `(${x.row}, ${x.col})`)),
+      h('td', { text: fmt(x.original_coefficient, 3) }), h('td', { text: x.embedded ? fmt(x.modified_coefficient, 3) : 'not set' }),
+      h('td', { text: fmt(x.watermarked_coefficient, 3) }), h('td', { text: x.extracted_bit }),
+      h('td', { text: x.embedded ? x.stream_bit_index : 'none' }))));
+}
+/* Number line of the QIM lattice around one coefficient. Even multiples of Δ read as 0, odd as 1. */
+function lattice(info) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); if (text != null) e.textContent = text; return e; };
+  const D = info.embedding_strength, c = info.original_coefficient, m = info.watermarked_coefficient;
+  const k0 = Math.floor(Math.min(c, m) / D) - 1, k1 = Math.ceil(Math.max(c, m) / D) + 1;
+  const x = v => 30 + (v / D - k0) / (k1 - k0) * 540;
+  const svg = el('svg', { viewBox: '0 0 600 130', class: 'lattice', role: 'img', 'aria-label': `QIM lattice: original ${fmt(c, 2)}, measured ${fmt(m, 2)}, step ${D}` });
+  svg.append(el('line', { x1: 10, y1: 65, x2: 590, y2: 65, stroke: '#BDBDB5' }));
+  const step = Math.max(1, Math.ceil((k1 - k0) / 9));
+  for (let k = k0; k <= k1; k++) {
+    const odd = Math.abs(k % 2);
+    svg.append(el('circle', { cx: x(k * D), cy: 65, r: 4, fill: odd ? '#14532D' : '#111' }));
+    if ((k - k0) % step === 0) svg.append(el('text', { x: x(k * D), y: 84, 'text-anchor': 'middle' }, `${k}Δ · ${odd}`));
+  }
+  const mark = (v, y, label, colour) => svg.append(el('line', { x1: x(v), y1: 65, x2: x(v), y2: y, stroke: colour, 'stroke-width': 1.5 }),
+    el('text', { x: Math.max(60, Math.min(540, x(v))), y: y < 65 ? y - 5 : y + 13, 'text-anchor': 'middle', fill: colour }, label));
+  mark(c, 40, `original ${fmt(c, 2)}`, '#525252'); mark(m, 102, `measured ${fmt(m, 2)}`, '#C81E1E');
+  return svg;
 }
 function selectCell(u, c) {
   state.obsSel = [u, c]; const d = state.obsData; if (!d) return;
-  $$('#obs-matrices table').forEach(t => { $$('td.sel', t).forEach(x => x.classList.remove('sel')); const td = t.rows[u]?.cells[c]; if (td) td.classList.add('sel'); });
-  const box = $('#obs-detail'); box.replaceChildren();
+  $$('#obs-matrices table').filter(t => t.querySelector('td[role]')).forEach(t => { $$('td.sel', t).forEach(x => { x.classList.remove('sel'); x.setAttribute('aria-pressed', 'false'); }); const td = t.rows[u]?.cells[c]; if (td) { td.classList.add('sel'); td.setAttribute('aria-pressed', 'true'); } });
+  $$('#obs-coefs tr[data-pos]').forEach(r => r.classList.toggle('sel', r.dataset.pos === `${u},${c}`));
+  const box = $('#obs-detail'); box.replaceChildren(h('h3', { text: `Coefficient (${u}, ${c})` }));
   const info = d.coefficient_details.find(x => x.row === u && x.col === c);
-  const band = info ? info.band : (u + c === 0 ? 'dc' : u + c <= 2 ? 'low' : u + c <= 6 ? 'mid' : 'high');
-  const rows = [];
+  let rows;
   if (info) {
-    rows.push(['Coefficient', `(${u}, ${c}) · ${info.band}-frequency · embedding position`], ['Original coefficient', fmt(info.original_coefficient, 4)],
-      ['Embedded bit', info.embedded ? info.embedded_bit : 'none (block carries no payload here)'], ['Embedding strength Δ', info.embedding_strength],
-      ['Quantization index k (watermarked)', info.quantization_index], ['Modified coefficient c′ (QIM target)', fmt(info.modified_coefficient, 4)],
-      ['Watermarked coefficient (measured)', fmt(info.watermarked_coefficient, 4)], ['Extracted bit round(c′/Δ) mod 2', info.extracted_bit],
-      ['Reconstruction difference (measured − original)', fmt(info.reconstruction_difference, 4)]);
-    if (info.embedded) rows.splice(2, 0, ['Stream bit index', info.stream_bit_index]);
+    const D = info.embedding_strength, k = info.quantization_index;
+    box.append(lattice(info), h('p', { class: 'eqline mono', text: `k = round(${fmt(info.watermarked_coefficient, 3)} / ${D}) = ${k}; bit = ${k} mod 2 = ${info.extracted_bit}` }),
+      h('p', { class: 'small muted', text: info.embedded
+        ? `This position carries stream bit ${info.stream_bit_index}. QIM moves c from ${fmt(info.original_coefficient, 3)} to the nearest multiple of Δ with matching parity, ${fmt(info.modified_coefficient, 3)}. Rounding to 8-bit pixels then shifts the measured value slightly.`
+        : 'This is an embedding position, but it carries no payload bit here, so the parity shown has no meaning.' }));
+    rows = [['Band', info.band], ['Change, measured − original', fmt(info.reconstruction_difference, 4)]];
   } else {
-    rows.push(['Coefficient', `(${u}, ${c}) · ${band}${band === 'dc' ? ' (never modified)' : ''} · not an embedding position`], ['Original (selected mode)', fmt(d.original_coefficients[u][c], 4)],
-      ['DCT / DST / Hybrid', `${fmt(d.dct_coefficients[u][c], 3)} / ${fmt(d.dst_coefficients[u][c], 3)} / ${fmt(d.hybrid_coefficients[u][c], 3)}`],
-      ['Watermarked (measured)', fmt(d.watermarked_coefficients[u][c], 4)], ['Change', fmt(d.watermarked_coefficients[u][c] - d.original_coefficients[u][c], 4)]);
+    rows = [['Role', u + c === 0 ? 'DC term, never a QIM target' : 'not a QIM position'],
+      ['Original', fmt(d.original_coefficients[u][c], 4)], ['Watermarked', fmt(d.watermarked_coefficients[u][c], 4)],
+      ['Change', fmt(d.watermarked_coefficients[u][c] - d.original_coefficients[u][c], 4)],
+      ['DCT / DST / Hybrid', [d.dct_coefficients, d.dst_coefficients, d.hybrid_coefficients].map(m => fmt(m[u][c], 3)).join(' / ')]];
   }
   box.append(h('table', { class: 'kv' }, rows.map(([k, v]) => h('tr', {}, h('th', { text: k }), h('td', { text: String(v) })))));
 }
@@ -370,8 +437,8 @@ function renderCompare(j) {
   const out = $('#cmp-out'); out.replaceChildren();
   const names = Object.fromEntries(state.config.transform_modes.map(m => [m.id, m.name]));
   const order = ['dct', 'checkerboard', 'hybrid']; const rs = order.map(id => j.results.find(r => r.mode === id)).filter(Boolean);
-  const best = (f, max) => { const v = rs.map(f); const t = max ? Math.max(...v) : Math.min(...v); return v.map(x => x === t); };
-  const cols = [['PSNR (dB)', r => r.metrics.psnr_db, 2, true], ['SSIM', r => r.metrics.ssim, 5, true], ['Capacity (bits)', r => r.capacity_bits, 0, null],
+  const best = (f, max) => { const v = rs.map(f); const t = max ? Math.max(...v) : Math.min(...v); return v.map(x => x === t && v.some(y => y !== t)); };
+  const cols = [['PSNR (dB)', r => r.metrics.psnr_db, 2, true], ['SSIM', r => r.metrics.ssim, 5, true], ['MSE', r => r.metrics.mse, 4, false], ['Read-back bit errors', r => r.stats.bit_errors_after_embed, 0, false], ['Capacity (bits)', r => r.capacity_bits, 0, null],
     ['Embed time (ms)', r => r.embed_time_ms, 0, false], ['Max |Δpixel|', r => r.metrics.max_abs_pixel_difference, 0, false]];
   const table = h('table', { class: 'kv cmp' }, h('tr', {}, h('th', { text: 'Mode' }), cols.map(c => h('th', { text: c[0] })), h('th', { text: 'Extraction' }), h('th', { text: 'Authenticated' })));
   const marks = cols.map(c => c[3] === null ? rs.map(() => false) : best(c[1], c[3]));
@@ -387,9 +454,8 @@ function renderCompare(j) {
     Chart.defaults.color = '#525252'; Chart.defaults.borderColor = '#E5E5E0'; Chart.defaults.font.family = '"IBM Plex Mono", monospace';
     [[r => r.metrics.psnr_db], [r => r.metrics.ssim], [r => r.embed_time_ms]].forEach(([f], i) => {
       const data = rs.map(f);
-      const lo = i === 1 ? Math.max(0, Math.min(...data) - 0.01) : (i === 0 ? Math.min(...data) - 3 : 0);
       state.charts.push(new Chart(cvs[i].querySelector('canvas'), { type: 'bar', data: { labels: rs.map(r => names[r.mode].replace(' DCT-DST', '')), datasets: [{ data, backgroundColor: ['#111111', '#14532D', '#A3A39E'], borderRadius: 0 }] },
-        options: { plugins: { legend: { display: false } }, scales: { y: { min: lo, ticks: { maxTicksLimit: 5 } } }, animation: false } }));
+        options: { plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: 'transform mode' } }, y: { beginAtZero: true, title: { display: true, text: ['PSNR (dB)', 'SSIM', 'milliseconds'][i] }, ticks: { maxTicksLimit: 5 } } }, animation: false } }));
     });
   } else cvs.forEach(c => c.append(h('p', { class: 'small faint', text: 'Chart.js could not be loaded (offline?). Values are in the table above.' })));
   const imgs = h('div', { class: 'card' }, h('h4', { text: 'Visual differences (amplified so the largest change maps to full scale)' }),

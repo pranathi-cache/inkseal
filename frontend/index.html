@@ -9,13 +9,14 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="skip" href="#main" onclick="event.preventDefault();document.getElementById('main').focus()">Skip to content</a>
 <div class="shell">
   <aside class="side">
     <div class="brand">
       <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="3" fill="#111111"/><path d="M6 20c4-11 6 6 10-4s5 3 10-5" stroke="#FFFFFF" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
       <div><b>INKSEAL</b><small>WATERMARKING LAB</small></div>
     </div>
-    <nav class="nav" id="nav">
+    <nav class="nav" id="nav" aria-label="Sections">
       <a href="#dashboard" data-nav="dashboard"><span class="n">01</span>Dashboard</a>
       <a href="#embed" data-nav="embed"><span class="n">02</span>Embed</a>
       <a href="#verify" data-nav="verify"><span class="n">03</span>Verify</a>
@@ -26,7 +27,7 @@
     <div class="status" id="status"><span class="dot"></span><span id="status-text">Connecting…</span></div>
   </aside>
 
-  <main>
+  <main id="main" tabindex="-1">
   <!-- ============================ 1. DASHBOARD ============================ -->
   <section class="page" id="page-dashboard">
     <div class="page-head">
@@ -74,11 +75,13 @@ required_bits = 32 + 8·(16 + 12 + L + 16)      L = metadata bytes</div>
     <div class="page-head"><div class="eyebrow">Step 1</div><h1>Embed watermark</h1><p>Upload an image (PNG or JPEG), describe the owner, choose a password and a transform mode. The result is always a lossless PNG.</p></div>
     <div class="split">
       <form class="card" id="embed-form" autocomplete="off" novalidate>
+        <h4>1. Image</h4>
         <label class="drop" id="embed-drop" for="embed-file" tabindex="0">
           <div id="embed-drop-inner"><b>Drop an image here</b><br><span class="small">or click to browse · PNG / JPEG</span></div>
           <input type="file" id="embed-file" accept="image/png,image/jpeg" hidden>
         </label>
         <div style="height:16px"></div>
+        <h4>2. Ownership metadata</h4>
         <label class="f">Owner name <input type="text" id="f-owner" maxlength="128" required placeholder="e.g. Alice Example"></label>
         <div class="grid g2" style="gap:12px">
           <label class="f"><span class="opt">Email (optional)</span><input type="email" id="f-email" maxlength="256"></label>
@@ -87,6 +90,7 @@ required_bits = 32 + 8·(16 + 12 + L + 16)      L = metadata bytes</div>
         <label class="f"><span class="opt">Title (optional)</span><input type="text" id="f-title" maxlength="256"></label>
         <label class="f"><span class="opt">Copyright notice (optional)</span><input type="text" id="f-copyright" maxlength="256"></label>
         <label class="f"><span class="opt">Description (optional)</span><textarea id="f-desc" maxlength="256"></textarea></label>
+        <h4>3. Encryption and embedding</h4>
         <label class="f">Password (min. 8 characters)
           <span class="pw"><input type="password" id="f-pass" autocomplete="new-password" required><button type="button" class="pwtoggle" data-target="f-pass">show</button></span>
         </label>
@@ -179,6 +183,9 @@ required_bits = 32 + 8·(16 + 12 + L + 16)      L = metadata bytes</div>
             <label class="f">Block row <input type="number" id="obs-row" min="0" value="0"></label>
             <label class="f">Block column <input type="number" id="obs-col" min="0" value="0"></label>
           </div>
+          <div class="row" style="margin-bottom:12px" role="group" aria-label="Move to neighbouring block">
+            <button class="btn sm" type="button" data-step="0,-1">← Left</button><button class="btn sm" type="button" data-step="0,1">Right →</button>
+            <button class="btn sm" type="button" data-step="-1,0">↑ Up</button><button class="btn sm" type="button" data-step="1,0">↓ Down</button></div>
           <div class="row"><button class="btn primary" type="button" id="obs-go" disabled>Inspect block</button><span class="small muted" id="obs-info"></span></div>
           <div class="err hidden" id="obs-err" role="alert"></div>
         </div>
@@ -195,11 +202,10 @@ required_bits = 32 + 8·(16 + 12 + L + 16)      L = metadata bytes</div>
           <div class="legend"><span>negative</span><i></i><span>positive</span></div>
         </div>
       </div>
-      <div class="mx-grid" style="margin-top:18px" id="obs-matrices"></div>
-      <div class="grid g2" style="margin-top:18px">
-        <div class="card" style="margin:0"><h4>Selected coefficient</h4><div id="obs-detail"><p class="empty">Click a cell. Green-outlined cells are the four embedding coefficients and show full QIM details.</p></div></div>
-        <div class="card" style="margin:0"><h4>Block colour information</h4><div id="obs-colour"></div></div>
-      </div>
+      <div class="card"><h4>The four QIM positions</h4><div class="scroll"><table class="kv coefs" id="obs-coefs"></table></div></div>
+      <div class="card" id="obs-detail" aria-live="polite"></div>
+      <div id="obs-matrices"></div>
+      <div class="card" style="margin-top:18px"><h4>Block colour information</h4><div id="obs-colour"></div></div>
     </div>
   </section>
 
@@ -228,14 +234,14 @@ required_bits = 32 + 8·(16 + 12 + L + 16)      L = metadata bytes</div>
     <div class="card">
     <section id="d-wm"><h2>Digital watermarking</h2>
       <p>A digital watermark hides information inside media so that it travels with the file. Here the hidden information is encrypted ownership metadata. The watermark is <b>fragile-to-semi-fragile</b>: it survives lossless storage (PNG) exactly, but this project makes no claim of resistance to JPEG compression, resizing, cropping or editing — those are measured experimentally by <code>cli.py benchmark</code>.</p>
-      <svg viewBox="0 0 760 120" role="img" aria-label="Pipeline diagram"><g font-family="monospace" font-size="12" fill="#111111">
+      <div class="scroll wide" tabindex="0" role="region" aria-label="Pipeline diagram, scrollable"><svg viewBox="0 0 760 120" role="img" aria-label="Pipeline diagram"><g font-family="monospace" font-size="12" fill="#111111">
         <rect x="4" y="30" width="96" height="60" rx="8" fill="#F7F7F5" stroke="#BDBDB5"/><text x="52" y="64" text-anchor="middle">metadata</text>
         <rect x="130" y="30" width="108" height="60" rx="8" fill="#F7F7F5" stroke="#C81E1E"/><text x="184" y="56" text-anchor="middle">AES-256-GCM</text><text x="184" y="74" text-anchor="middle" fill="#525252">PBKDF2 key</text>
         <rect x="268" y="30" width="96" height="60" rx="8" fill="#F7F7F5" stroke="#BDBDB5"/><text x="316" y="56" text-anchor="middle">length +</text><text x="316" y="74" text-anchor="middle">bitstream</text>
         <rect x="394" y="30" width="112" height="60" rx="8" fill="#F7F7F5" stroke="#14532D"/><text x="450" y="56" text-anchor="middle">8×8 DCT/DST</text><text x="450" y="74" text-anchor="middle" fill="#525252">on Y channel</text>
         <rect x="536" y="30" width="86" height="60" rx="8" fill="#F7F7F5" stroke="#14532D"/><text x="579" y="64" text-anchor="middle">QIM</text>
         <rect x="652" y="30" width="100" height="60" rx="8" fill="#F7F7F5" stroke="#BDBDB5"/><text x="702" y="56" text-anchor="middle">inverse +</text><text x="702" y="74" text-anchor="middle">PNG</text>
-        <g stroke="#525252" stroke-width="1.5" fill="none"><path d="M100 60h28M238 60h28M364 60h28M506 60h28M622 60h28"/></g></g></svg>
+        <g stroke="#525252" stroke-width="1.5" fill="none"><path d="M100 60h28M238 60h28M364 60h28M506 60h28M622 60h28"/></g></g></svg></div>
     </section>
     <section id="d-dom"><h2>Spatial and frequency domains</h2>
       <p>The <b>spatial domain</b> is the pixel grid <code>x[m,n]</code>. The <b>frequency domain</b> re-expresses each 8×8 block as a weighted sum of fixed oscillating patterns; the weights are the coefficients. Embedding in coefficients spreads each bit's pixel change over the whole 8×8 block (a smooth pattern rather than a single speckled pixel) and lets us choose which spatial frequencies are touched.</p>
@@ -263,12 +269,12 @@ extract: b = round(c′/Δ) mod 2</div>
       <div class="eq">key = PBKDF2(HMAC-SHA256, password, salt, 600 000 iterations, 32 bytes)</div>
       <p>Stretches a human password into a 256-bit key and slows brute-force guessing. The 16-byte random salt is stored in the payload so identical passwords yield different keys; passwords are NFKC-normalised, UTF-8 encoded and never logged. The strength of the scheme is bounded by the strength of the password.</p></section>
     <section id="d-pay"><h2>Payload structure</h2>
-      <svg viewBox="0 0 760 100" aria-label="Payload layout"><g font-family="monospace" font-size="12" fill="#111111" text-anchor="middle">
+      <div class="scroll wide" tabindex="0" role="region" aria-label="Payload layout, scrollable"><svg viewBox="0 0 760 100" aria-label="Payload layout"><g font-family="monospace" font-size="12" fill="#111111" text-anchor="middle">
         <rect x="4" y="30" width="110" height="46" fill="#F7F7F5" stroke="#C81E1E"/><text x="59" y="50">LENGTH</text><text x="59" y="66" fill="#525252">32 bits, BE</text>
         <rect x="114" y="30" width="130" height="46" fill="#F7F7F5" stroke="#14532D"/><text x="179" y="50">SALT</text><text x="179" y="66" fill="#525252">16 bytes</text>
         <rect x="244" y="30" width="110" height="46" fill="#F7F7F5" stroke="#14532D"/><text x="299" y="50">NONCE</text><text x="299" y="66" fill="#525252">12 bytes</text>
         <rect x="354" y="30" width="270" height="46" fill="#F7F7F5" stroke="#14532D"/><text x="489" y="50">CIPHERTEXT</text><text x="489" y="66" fill="#525252">L bytes (UTF-8 JSON)</text>
-        <rect x="624" y="30" width="130" height="46" fill="#F7F7F5" stroke="#14532D"/><text x="689" y="50">GCM TAG</text><text x="689" y="66" fill="#525252">16 bytes</text></g></svg>
+        <rect x="624" y="30" width="130" height="46" fill="#F7F7F5" stroke="#14532D"/><text x="689" y="50">GCM TAG</text><text x="689" y="66" fill="#525252">16 bytes</text></g></svg></div>
       <p>Bits are written most-significant-bit first. Stream bit <i>i</i> goes to the <i>i</i>⁄4-th eligible block (row-major) and coefficient <code>coords[i mod 4]</code>. Metadata is canonical JSON: sorted keys, compact separators.</p></section>
     <section id="d-ext"><h2>Extraction</h2>
       <p>Same YCrCb conversion, same eligible-block traversal, same transform per block, QIM decode → read 32-bit length → validate it against the safety limit (16 KiB) and the image capacity <i>before</i> allocating → read exactly that many bits → AES-GCM decrypt. Outcomes: <code>verified</code>, <code>authentication_failed</code>, <code>extraction_failed</code> (no/invalid header, corrupted payload), <code>insufficient_capacity</code>, <code>invalid_image</code>. When the header is invalid the server probes other modes/strengths and reports a hint if one fits.</p></section>
