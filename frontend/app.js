@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const state = { config: null, embedFile: null, wmBlob: null, wmName: null, verifyFile: null,
-  obsOrig: null, obsWm: null, cmpFile: null, ops: [], capacity: null, obsData: null, obsSel: null, charts: [] };
+  obsOrig: null, obsWm: null, cmpFile: null, ops: [], capacity: null, obsData: null, obsSel: null };
 
 function h(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
@@ -127,7 +127,7 @@ async function init() {
   buildModes($('#embed-modes'), 'embed-mode', c.default_mode); buildModes($('#verify-modes'), 'verify-mode', c.default_mode);
   const sel = $('#obs-mode'); c.transform_modes.forEach(m => sel.append(h('option', { value: m.id, text: m.name })));
   const dm = $('#dash-modes'); c.transform_modes.forEach(m => dm.append(h('div', { class: 'card', style: 'margin:0' }, h('h3', { text: m.name }), h('p', { class: 'muted small', text: m.description }))));
-  drawDocs(); renderOps(); route();
+  drawDocs(); renderOps(); renderConfig(); renderHistory(); route();
 }
 
 /* ---------------------------------------------------------------- embed */
@@ -180,7 +180,7 @@ $('#embed-form').addEventListener('submit', async ev => {
     state.wmBlob = await uriToBlob(j.watermarked_image);
     state.wmName = state.embedFile.name.replace(/\.[^.]+$/, '') + '_inkseal.png';
     state.lastEmbedCfg = { mode: j.stats.transform_mode, alpha: j.stats.embedding_strength };
-    renderEmbedResult(j); logOp('Embed', `${state.embedFile.name} · ${j.stats.transform_mode} · Δ${j.stats.embedding_strength} · ${fmt(j.metrics.psnr_db, 1)} dB`);
+    renderEmbedResult(j); renderQuality(j.metrics, j.capacity); logOp('Embed', `${state.embedFile.name} · ${j.stats.transform_mode} · Δ${j.stats.embedding_strength} · ${fmt(j.metrics.psnr_db, 1)} dB`);
   } catch (e) { setErr('embed-err', e.message); }
   finally { show($('#embed-progress'), false); $('#embed-btn').disabled = false; }
 });
@@ -420,48 +420,87 @@ function renderColour(d) {
 }
 
 /* ----------------------------------------------------------- comparison */
-const cmpDrop = bindDrop($('#cmp-drop'), $('#cmp-file'), f => { state.cmpFile = f; $('#cmp-btn').disabled = false; }, 'cmp-drop-inner');
+const cmpDrop = bindDrop($('#cmp-drop'), $('#cmp-file'), f => { state.cmpFile = f; $('#exp-btn').disabled = false; }, 'cmp-drop-inner');
 function refreshCmpUi() { show($('#cmp-use-embed'), !!state.embedFile); if (!$('#c-owner').value) $('#c-owner').value = $('#f-owner').value; }
 $('#cmp-use-embed').addEventListener('click', () => { if (state.embedFile) { cmpDrop.set(state.embedFile); $('#c-owner').value = $('#f-owner').value || $('#c-owner').value; } });
+/* ----------------------------------------------------------- experiment */
+const HKEY = 'inkseal.experiments';
+const loadHistory = () => { try { return JSON.parse(localStorage.getItem(HKEY)) || []; } catch { return []; } };
+function renderHistory() {
+  const list = loadHistory();
+  $('#dash-history').replaceChildren(...(list.length ? list.map(e => h('li', {}, h('span', {}, h('b', { class: 'mono', text: e.id }), ` ${e.size}, Δ ${e.alpha}. Authenticated: ${e.summary}`), h('span', { class: 'faint mono', text: new Date(e.at).toLocaleString() })))
+    : [h('li', { class: 'empty', text: 'No experiments recorded yet.' })]));
+  show($('#dash-clear'), !!list.length);
+}
+$('#dash-clear').addEventListener('click', () => { try { localStorage.removeItem(HKEY); } catch {} renderHistory(); });
+function renderConfig() {
+  const c = state.config; if (!c.encryption) return;
+  const mode = c.transform_modes.find(m => m.id === c.default_mode);
+  $('#dash-config').replaceChildren(...[['API', `${c.app} ${c.version}, responding at page load`], ['Default mode', mode.name], ['Δ default (range)', `${c.default_alpha} (${c.alpha_min}–${c.alpha_max})`],
+    ['QIM positions', c.mid_frequency_coordinates.map(x => `(${x})`).join(' ')], ['Upload limit', fmtBytes(c.max_upload_bytes)], ['Encryption', `${c.encryption.cipher}, ${c.encryption.kdf}`]]
+    .map(([k, v]) => h('tr', {}, h('th', { text: k }), h('td', { text: v }))));
+}
+function renderQuality(m, c) {
+  $('#dash-quality').replaceChildren(h('div', { class: 'tiles' }, tile('PSNR', fmt(m.psnr_db), 'dB'), tile('SSIM', fmt(m.ssim, 5)), tile('MSE', fmt(m.mse, 4))),
+    h('p', { class: 'small faint', text: `Last embed in this session, ${c.width}×${c.height}px.` }));
+}
+function download(name, type, text) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  h('a', { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 $('#cmp-form').addEventListener('submit', async ev => {
   ev.preventDefault(); setErr('cmp-err');
   if (!state.cmpFile) return setErr('cmp-err', 'Choose an image first.');
   if (!$('#c-owner').value.trim()) return setErr('cmp-err', 'Owner name is required.');
   if ($('#c-pass').value.length < 8) return setErr('cmp-err', 'Password must be at least 8 characters.');
   const fd = new FormData(); fd.append('image', state.cmpFile); fd.append('owner_name', $('#c-owner').value.trim()); fd.append('password', $('#c-pass').value); fd.append('alpha', $('#c-alpha').value);
-  $('#cmp-btn').disabled = true; show($('#cmp-progress'));
-  try { const j = await api('/api/compare', fd); renderCompare(j); logOp('Compare', `${state.cmpFile.name} · Δ${j.alpha}`); }
-  catch (e) { setErr('cmp-err', e.message); } finally { show($('#cmp-progress'), false); $('#cmp-btn').disabled = false; }
+  $('#exp-btn').disabled = true; show($('#cmp-progress'));
+  try { const j = await api('/api/experiment', fd); renderExperiment(j); logOp('Experiment', `${state.cmpFile.name} · Δ${j.configuration.embedding_strength}`); $('#exp-out').scrollIntoView(); }
+  catch (e) { setErr('cmp-err', e.message); }
+  finally { show($('#cmp-progress'), false); $('#exp-btn').disabled = false; }
 });
-function renderCompare(j) {
-  const out = $('#cmp-out'); out.replaceChildren();
+function renderExperiment(j) {
   const names = Object.fromEntries(state.config.transform_modes.map(m => [m.id, m.name]));
-  const order = ['dct', 'checkerboard', 'hybrid']; const rs = order.map(id => j.results.find(r => r.mode === id)).filter(Boolean);
-  const best = (f, max) => { const v = rs.map(f); const t = max ? Math.max(...v) : Math.min(...v); return v.map(x => x === t && v.some(y => y !== t)); };
-  const cols = [['PSNR (dB)', r => r.metrics.psnr_db, 2, true], ['SSIM', r => r.metrics.ssim, 5, true], ['MSE', r => r.metrics.mse, 4, false], ['Read-back bit errors', r => r.stats.bit_errors_after_embed, 0, false], ['Capacity (bits)', r => r.capacity_bits, 0, null],
-    ['Embed time (ms)', r => r.embed_time_ms, 0, false], ['Max |Δpixel|', r => r.metrics.max_abs_pixel_difference, 0, false]];
-  const table = h('table', { class: 'kv cmp' }, h('tr', {}, h('th', { text: 'Mode' }), cols.map(c => h('th', { text: c[0] })), h('th', { text: 'Extraction' }), h('th', { text: 'Authenticated' })));
-  const marks = cols.map(c => c[3] === null ? rs.map(() => false) : best(c[1], c[3]));
-  rs.forEach((r, i) => table.append(h('tr', {}, h('td', { text: names[r.mode] }), cols.map((c, k) => h('td', { class: marks[k][i] ? 'best' : '', text: fmt(c[1](r), c[2]) })),
-    h('td', {}, h('span', { class: 'pill ' + (r.extraction_status === 'verified' ? 'ok' : 'bad'), text: r.extraction_status })), h('td', { text: r.authenticated ? 'yes' : 'no' }))));
-  out.append(h('div', { class: 'card' }, h('h4', { text: `Results · Δ = ${j.alpha} · identical encrypted payload bits` }), table,
-    h('p', { class: 'small faint', style: 'margin:10px 0 0', text: 'Highlighted = best value on this single image for that metric. Differences may be small and image-dependent; this is not evidence that one mode is superior in general.' })));
-  const charts = h('div', { class: 'grid g3', style: 'margin-top:18px' });
-  const cvs = ['PSNR (dB)', 'SSIM', 'Embed time (ms)'].map(t => h('div', { class: 'card', style: 'margin:0' }, h('h4', { text: t }), h('canvas', { class: 'chart' })));
-  charts.append(...cvs); out.append(charts);
-  state.charts.forEach(c => c.destroy()); state.charts = [];
-  if (window.Chart) {
-    Chart.defaults.color = '#525252'; Chart.defaults.borderColor = '#E5E5E0'; Chart.defaults.font.family = '"IBM Plex Mono", monospace';
-    [[r => r.metrics.psnr_db], [r => r.metrics.ssim], [r => r.embed_time_ms]].forEach(([f], i) => {
-      const data = rs.map(f);
-      state.charts.push(new Chart(cvs[i].querySelector('canvas'), { type: 'bar', data: { labels: rs.map(r => names[r.mode].replace(' DCT-DST', '')), datasets: [{ data, backgroundColor: ['#111111', '#14532D', '#A3A39E'], borderRadius: 0 }] },
-        options: { plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: 'transform mode' } }, y: { beginAtZero: true, title: { display: true, text: ['PSNR (dB)', 'SSIM', 'milliseconds'][i] }, ticks: { maxTicksLimit: 5 } } }, animation: false } }));
-    });
-  } else cvs.forEach(c => c.append(h('p', { class: 'small faint', text: 'Chart.js could not be loaded (offline?). Values are in the table above.' })));
-  const imgs = h('div', { class: 'card' }, h('h4', { text: 'Visual differences (amplified so the largest change maps to full scale)' }),
-    h('div', { class: 'imgs2' }, h('figure', {}, h('img', { src: j.original_preview, alt: 'original' }), h('figcaption', { text: 'Original' })),
-      rs.map(r => h('figure', {}, h('img', { src: r.difference_heatmap, alt: 'difference ' + r.mode }), h('figcaption', { text: `${names[r.mode]} — ×${fmt(r.heatmap_gain, 1)}, max ${fmt(r.max_abs_difference, 1)}` })))));
-  out.append(imgs);
+  const cfg = j.configuration, rs = j.results, d = j.display, w = d.window;
+  const ok = rs.filter(r => r.status === 'embedded');
+  const html = (cls, markup) => { const e = h('div', { class: cls }); e.innerHTML = markup; return e; };   // report.js escapes all text
+  const section = (title, ...kids) => h('section', { class: 'card xs' }, h('h4', { text: title }), ...kids);
+  const fig = (src, caption) => h('figure', {}, h('img', { src, alt: caption }), h('figcaption', { text: caption }));
+  const row = (first, key) => h('div', { class: 'thumbs' }, first, ok.map(r => fig(j.visuals.modes[r.mode][key], names[r.mode])));
+  const crop = h('details', {}, h('summary', { text: `Magnified crop (${w.width}×${w.height} px at x ${w.left}, y ${w.top}; not the whole image), original and watermarked images` }));
+  const maps = () => h('div', { class: 'maps' }, rs.map(r => {
+    const m = j.visuals.modes[r.mode], x = r.difference;
+    if (!m) return h('figure', { class: 'map' }, h('b', { text: names[r.mode] }), h('p', { class: 'small muted', text: 'No map: embedding failed.' }));
+    return h('figure', { class: 'map' }, h('b', { text: names[r.mode] }),
+      h('button', { type: 'button', 'aria-label': `Show magnified crop, ${names[r.mode]}`, onclick: () => { crop.open = true; crop.scrollIntoView({ block: 'nearest' }); } },
+        h('img', { src: m.heatmap, alt: `Difference map, ${names[r.mode]}`, height: 150, width: '100%', style: 'object-fit:contain' })),
+      h('figcaption', { text: `max ${fmt(x.max, 2)} · mean ${fmt(x.mean, 4)} · ${fmt(100 * x.changed_pixels / (j.image.width * j.image.height), 2)} % changed · rows ${x.bounding_box ? `${x.bounding_box.top}–${x.bounding_box.bottom - 1}` : 'none'}` }));
+  }));
+  const status = ok.length === rs.length ? 'All modes embedded' : ok.length ? `Partial: ${ok.length} of ${rs.length} modes embedded` : 'Failed: no mode embedded';
+  const save = (ext, type, make) => h('button', { type: 'button', class: 'btn sm', onclick: () => download(`inkseal-${j.experiment_id}.${ext}`, type, make()) }, `Download ${ext.toUpperCase()}`);
+  $('#exp-out').replaceChildren(h('div', {},
+    section('Experiment summary', h('div', { class: 'facts' }, [['Experiment', j.experiment_id], ['Status', status], ['Image', `${j.image.width}×${j.image.height} ${j.image.kind}`], ['Payload', `${cfg.payload_bytes} B, Δ ${cfg.embedding_strength}`],
+      ['Modes embedded', `${ok.length} of ${rs.length}`], ['Attack conditions', `${Math.max(...rs.map(r => r.conditions.filter(c => c.ran).length))} of ${rs[0].conditions.length} run`]].map(([k, v]) => h('div', {}, h('span', { text: k }), h('b', { text: v })))),
+      ...rs.filter(r => r.error).map(r => h('p', { class: 'small err', text: `${names[r.mode]} embedding failed: ${r.error}` }))),
+    section('Quality comparison', html('bars', Report.metricBars(rs, names))),
+    section('Robustness comparison', html('scroll', Report.berTable(rs, names))),
+    section('Visual comparison', ...(ok.length ? [
+      h('p', { class: 'small muted', text: 'Each map shows where pixels differ between the original and the watermarked image (white: unchanged). It says nothing about robustness.' }),
+      maps(),
+      h('div', { class: 'scale' }, h('span', { text: '0' }), h('i'), h('span', { text: `≥ ${fmt(d.scale_max, 2)} levels, one linear scale for all modes (${d.clip_percentile}th percentile of changed pixels)` })),
+      (crop.append(row(fig(j.visuals.original_detail, 'Original, crop'), 'detail'), row(fig(j.visuals.original, 'Original'), 'watermarked')), crop)
+    ] : [h('p', { class: 'small muted', text: 'No watermarked image was produced, so there is nothing to compare.' })])),
+    section('Findings', h('dl', { class: 'findings' }, Report.observations(j, names).flatMap(t => {
+      const i = t.indexOf(': ');
+      return [h('dt', { text: i > 0 ? t.slice(0, i) : 'Note' }), h('dd', { text: i > 0 ? t.slice(i + 2) : t })];
+    }))),
+    h('details', { class: 'card xs' }, h('summary', { text: 'Detailed data and exports' }),
+      h('div', { class: 'row' }, save('json', 'application/json', () => Report.toJson(j, names)), save('csv', 'text/csv', () => Report.toCsv(j))),
+      h('table', { class: 'xtable' }, [['Created', j.created_at], ['Image SHA-256', j.image.sha256], ['Payload SHA-256', cfg.payload_sha256], ['Bits with header', cfg.payload_bits_with_header], ['QIM positions', cfg.coefficients.map(c => `(${c})`).join(' ')],
+        ['Held constant', cfg.held_constant.join(', ')], ['Software', Object.entries(j.software).map(x => x.join(' ')).join(', ')], ['Reproducibility', j.reproducibility]].map(([k, v]) => h('tr', {}, h('th', { text: k }), h('td', { text: String(v) })))))));
+  const summary = rs.map(r => `${r.mode} ${r.conditions.filter(c => c.authenticated).length}/${r.conditions.filter(c => c.ran).length}`).join(', ');
+  try { localStorage.setItem(HKEY, JSON.stringify([{ id: j.experiment_id, at: j.created_at, size: `${j.image.width}×${j.image.height}`, alpha: cfg.embedding_strength, summary }, ...loadHistory()].slice(0, 8))); } catch {}
+  renderHistory();
 }
 
 /* ----------------------------------------------------------------- docs */

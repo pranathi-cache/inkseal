@@ -6,7 +6,7 @@
 <title>INKSEAL — DCT-DST Watermarking Lab</title>
 <meta name="description" content="DCT-DST digital watermarking with AES-256-GCM authenticated encryption.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23111111'/%3E%3Cpath d='M8 20c4-10 6 6 10-4s4 2 6-4' stroke='%23ffffff' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2.3">
 </head>
 <body>
 <a class="skip" href="#main" onclick="event.preventDefault();document.getElementById('main').focus()">Skip to content</a>
@@ -21,7 +21,7 @@
       <a href="#embed" data-nav="embed"><span class="n">02</span>Embed</a>
       <a href="#verify" data-nav="verify"><span class="n">03</span>Verify</a>
       <a href="#observatory" data-nav="observatory"><span class="n">04</span>Observatory</a>
-      <a href="#compare" data-nav="compare"><span class="n">05</span>Comparison</a>
+      <a href="#compare" data-nav="compare"><span class="n">05</span>Experiment</a>
       <a href="#docs" data-nav="docs"><span class="n">06</span>Documentation</a>
     </nav>
     <div class="status" id="status"><span class="dot"></span><span id="status-text">Connecting…</span></div>
@@ -52,6 +52,13 @@ required_bits = 32 + 8·(16 + 12 + L + 16)      L = metadata bytes</div>
         <ul class="ops" id="dash-ops"><li class="empty">Nothing yet. Operations you run appear here; nothing is stored on the server.</li></ul>
       </div>
     </div>
+    <div class="grid g2" style="margin-top:20px">
+      <div class="card" style="margin:0"><h4>System and configuration</h4><table class="kv" id="dash-config"></table></div>
+      <div class="card" style="margin:0"><h4>Last measured image quality</h4><div id="dash-quality"><p class="empty">Embed an image to measure PSNR, SSIM and MSE.</p></div></div>
+    </div>
+    <div class="card" style="margin-top:20px"><h4>Robustness experiments</h4>
+      <p class="small muted">Summaries are kept in this browser only. <a href="#compare">Run an experiment</a></p>
+      <ul class="ops" id="dash-history"></ul><button type="button" class="btn sm hidden" id="dash-clear">Clear history</button></div>
     <h4 style="margin:26px 0 12px">Transform modes</h4>
     <div class="grid g3" id="dash-modes"></div>
     <h4 style="margin:26px 0 12px">Algorithm overview</h4>
@@ -67,7 +74,7 @@ required_bits = 32 + 8·(16 + 12 + L + 16)      L = metadata bytes</div>
         <div class="step"><div class="num">6</div><div><b>Verify</b><span>Re-run the same traversal, decode bits, read the header, decrypt and authenticate.</span></div></div>
       </div>
     </div></div>
-    <div class="notice warn" style="margin-top:18px">A successful verification shows that the metadata was encrypted with the supplied password and not altered. It is not proof of legal ownership or whole-image integrity. Robustness to compression, resizing or cropping is <b>not</b> assumed — see the Comparison page and docs for measured behaviour.</div>
+    <div class="notice warn" style="margin-top:18px">A successful verification shows that the metadata was encrypted with the supplied password and not altered. It is not proof of legal ownership or whole-image integrity. Robustness to compression, resizing or cropping is <b>not</b> assumed — see the Experiment page and docs for measured behaviour.</div>
   </section>
 
   <!-- ============================== 2. EMBED ============================== -->
@@ -211,26 +218,30 @@ required_bits = 32 + 8·(16 + 12 + L + 16)      L = metadata bytes</div>
 
   <!-- ============================ 5. COMPARISON =========================== -->
   <section class="page" id="page-compare">
-    <div class="page-head"><div class="eyebrow">Experiment</div><h1>Algorithm comparison</h1><p>Embeds the same encrypted payload bits into the same image with all three modes at the same strength, then verifies each result. Outcomes describe this image only and do not establish that any mode is generally better.</p></div>
+    <div class="page-head"><div class="eyebrow">Evaluation</div><h1>Transform experiment</h1><p>Compare the three transform modes on one image: quality, pixel differences and recovery after distortion.</p></div>
     <div class="split">
       <form class="card" id="cmp-form" autocomplete="off" novalidate>
+        <h4>1. Image</h4>
         <label class="drop" id="cmp-drop" for="cmp-file" tabindex="0"><div id="cmp-drop-inner"><b>Drop an image</b><br><span class="small">or click to browse</span></div><input type="file" id="cmp-file" accept="image/png,image/jpeg" hidden></label>
         <div class="row" style="margin:10px 0 16px"><button type="button" class="btn sm hidden" id="cmp-use-embed">Use the Embed-page image</button></div>
+        <h4>2. Metadata and password</h4>
         <label class="f">Owner name <input type="text" id="c-owner" maxlength="128" value=""></label>
         <label class="f">Password <span class="pw"><input type="password" id="c-pass" autocomplete="new-password"><button type="button" class="pwtoggle" data-target="c-pass">show</button></span></label>
+        <h4>3. Embedding</h4>
         <label class="f">Embedding strength Δ <input type="number" id="c-alpha" min="2" max="64" step="1" value="15"></label>
-        <button class="btn primary" type="submit" id="cmp-btn" disabled style="width:100%">Run comparison</button>
+        <p class="small muted">One encrypted payload is embedded with Checkerboard, Hybrid and Pure DCT. Each result is then distorted and decoded. There is no pure DST mode.</p>
+        <button class="btn primary" type="submit" id="exp-btn" disabled style="width:100%">Run experiment</button>
         <div class="bar indet hidden" id="cmp-progress" style="margin-top:12px"><i></i></div>
         <div class="err hidden" id="cmp-err" role="alert"></div>
       </form>
-      <div id="cmp-out"><div class="card"><p class="empty">Run the comparison to see PSNR, SSIM, capacity, time, extraction result and difference heatmaps for Pure DCT, Checkerboard DCT-DST and Hybrid DCT-DST.</p></div></div>
-    </div>
+      <div id="exp-out" aria-live="polite"><div class="card"><p class="empty">Results appear here after you run an experiment.</p></div></div>
+      </div>
   </section>
 
   <!-- =========================== 6. DOCUMENTATION ========================= -->
   <section class="page doc" id="page-docs">
     <div class="page-head"><div class="eyebrow">Reference</div><h1>Documentation</h1><p>How the system works, with the exact conventions this implementation uses.</p>
-      <div class="toc" style="margin-top:14px"><a href="#docs" data-jump="d-wm">Watermarking</a><a href="#docs" data-jump="d-dom">Domains</a><a href="#docs" data-jump="d-dct">DCT</a><a href="#docs" data-jump="d-dst">DST</a><a href="#docs" data-jump="d-qim">QIM</a><a href="#docs" data-jump="d-aes">AES-GCM</a><a href="#docs" data-jump="d-kdf">PBKDF2</a><a href="#docs" data-jump="d-pay">Payload</a><a href="#docs" data-jump="d-ext">Extraction</a><a href="#docs" data-jump="d-q">PSNR/SSIM</a><a href="#docs" data-jump="d-cap">Capacity</a></div></div>
+      <div class="toc" style="margin-top:14px"><a href="#docs" data-jump="d-wm">Watermarking</a><a href="#docs" data-jump="d-dom">Domains</a><a href="#docs" data-jump="d-dct">DCT</a><a href="#docs" data-jump="d-dst">DST</a><a href="#docs" data-jump="d-qim">QIM</a><a href="#docs" data-jump="d-aes">AES-GCM</a><a href="#docs" data-jump="d-kdf">PBKDF2</a><a href="#docs" data-jump="d-pay">Payload</a><a href="#docs" data-jump="d-ext">Extraction</a><a href="#docs" data-jump="d-q">PSNR/SSIM</a><a href="#docs" data-jump="d-cap">Capacity</a><a href="#docs" data-jump="d-exp">Experiments</a></div></div>
     <div class="card">
     <section id="d-wm"><h2>Digital watermarking</h2>
       <p>A digital watermark hides information inside media so that it travels with the file. Here the hidden information is encrypted ownership metadata. The watermark is <b>fragile-to-semi-fragile</b>: it survives lossless storage (PNG) exactly, but this project makes no claim of resistance to JPEG compression, resizing, cropping or editing — those are measured experimentally by <code>cli.py benchmark</code>.</p>
@@ -283,6 +294,10 @@ extract: b = round(c′/Δ) mod 2</div>
 PSNR = 10 · log₁₀(255² / MSE)  dB    (∞ if MSE = 0)
 SSIM = structural similarity, scikit-image, 7×7 window, range 255</div>
       <p>These measure visual fidelity between the original and the watermarked image. They say nothing about cryptographic integrity or resistance to attacks.</p></section>
+    <section id="d-exp"><h2>Experimental method and limitations</h2>
+      <p>One encrypted payload is embedded into the same image by each mode at the same Δ. Each watermarked image is then distorted with fixed parameters (noise seed 1) and decoded.</p>
+      <p><b>BER</b> is the fraction of framed bits (32-bit header and payload) decoded wrongly; about 50 % means no better than chance. A small BER can still fail authentication, because there is no error correction and AES-GCM rejects any changed bit.</p>
+      <p><b>Limits:</b> one image per run, one random payload per run, no confidence intervals, no distortion tests for images with alpha. Results do not rank the modes in general.</p></section>
     <section id="d-cap"><h2>Capacity</h2>
       <div class="eq">eligible blocks E = complete 8×8 blocks (alpha all 255 for RGBA)
 capacity bits  = 4·E
@@ -292,7 +307,7 @@ required bits  = 32 + 8·(16 + 12 + L + 16)</div>
   </section>
   </main>
 </div>
-<script src="vendor/chart.umd.js" defer></script>
-<script src="app.js" defer></script>
+<script src="report.js?v=2.3" defer></script>
+<script src="app.js?v=2.3" defer></script>
 </body>
 </html>

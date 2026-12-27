@@ -37,3 +37,7 @@ RGB/YCrCb values. Block outside the grid → 422.
 
 ## POST /api/compare
 Fields: `image`, `owner_name`, `password`, `alpha`, optional metadata. Embeds the same payload bits with all three modes and verifies each.
+
+## POST /api/experiment
+
+Robustness experiment across all modes. See [experiments.md](experiments.md).

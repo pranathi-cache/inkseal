@@ -27,6 +27,7 @@ from core.metrics import json_safe  # noqa: E402
 from core.validation import (InkSealError, InvalidParameterError, UploadTooLargeError,  # noqa: E402
                              serialize_metadata, validate_alpha, validate_metadata, validate_mode,
                              validate_password)
+from experiments import run_experiment  # noqa: E402
 from core.watermark import (compare_modes, embed_watermark, extract_watermark, inspect_block,  # noqa: E402
                             spectrum_maps)
 
@@ -190,6 +191,18 @@ def inspect(original: UploadFile = File(...), watermarked: UploadFile = File(...
     mode, a = validate_mode(transform_mode), validate_alpha(alpha)
     o, w = _load(original, "original"), _load(watermarked, "watermarked")
     return inspect_block(o, w, block_row, block_col, mode, a)
+
+
+@app.post("/api/experiment")
+def experiment(image: UploadFile = File(...), owner_name: str = Form(...), password: str = Form(...),
+               alpha: float = Form(cfg.DEFAULT_ALPHA)):
+    a = validate_alpha(alpha)
+    validate_password(password, for_embedding=True)
+    raw = image.file.read(cfg.MAX_UPLOAD_BYTES + 1)
+    image.file.seek(0)
+    img = _load(image)
+    meta = _metadata_from_form(owner_name, None, None, None, None, None)
+    return run_experiment(img, raw, meta, password, a)
 
 
 @app.post("/api/compare")

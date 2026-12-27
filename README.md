@@ -32,7 +32,7 @@ backend/
     image_utils.py  decode/encode, YCrCb, alpha, heatmaps     metrics.py    PSNR/SSIM/MSE
     watermark.py    embed / extract / compare / inspect       validation.py inputs + errors
   tests/            95 pytest tests
-frontend/           index.html, style.css, app.js (vanilla JS, vendored Chart.js)
+frontend/           index.html, style.css, app.js, report.js (vanilla JS)
 docs/               architecture, algorithms, maths, API, user guide
 samples/  outputs/
 ```
@@ -151,3 +151,7 @@ digital signatures for provenance.
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Experiments
+
+Method, reproduction steps and limitations: [docs/experiments.md](docs/experiments.md).
