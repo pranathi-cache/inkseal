@@ -1,157 +1,261 @@
-# INKSEAL — DCT-DST Digital Watermarking with AES-256-GCM
+# INKSEAL
 
-*Cryptographically securing digital ownership through frequency-domain watermarking.*
+**Secure Frequency-Domain Image Steganography and Digital Watermarking**
 
-INKSEAL is an educational but fully working watermarking system. It encrypts ownership
-metadata with **AES-256-GCM** (key from **PBKDF2-HMAC-SHA256**, 600 000 iterations), embeds the
-ciphertext into the luminance channel of an image using **8×8 DCT / DST blocks** and
-**Quantization Index Modulation (QIM)**, and later extracts, decrypts and authenticates it.
-It ships with a FastAPI backend, a CLI, a six-page browser lab (including a *Transform
-Observatory* that shows real per-block coefficients), automated tests and a benchmark.
+INKSEAL hides encrypted ownership metadata inside an image and later recovers and authenticates it. It combines DCT/DST embedding with Quantization Index Modulation, AES-256-GCM encryption and a browser lab for inspecting the mathematics and measuring what the watermark survives. It is an educational, research-oriented project, not a production copyright-protection system.
 
-![Embed page](docs/screenshots/embed.png)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-013243?logo=numpy&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white)
+![SciPy](https://img.shields.io/badge/SciPy-8CAAE6?logo=scipy&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?logo=javascript&logoColor=black)
+![AES-256-GCM](https://img.shields.io/badge/Cryptography-AES--256--GCM-444444)
+![Tests](https://img.shields.io/badge/pytest-115%20tests-0A9EDC?logo=pytest&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-green)
 
-## Problem statement and objectives
+[Preview](#product-preview) · [Architecture](#technical-architecture) · [Experiments](#experiment-and-robustness-evaluation) · [Quick start](#installation-and-quick-start) · [Limitations](#limitations-and-future-work)
 
-Metadata stored in file headers (EXIF, XMP) is trivially stripped. Embedding it in the pixels
-keeps it with the image; encrypting and authenticating it prevents reading or forging it
-without the password. Objectives: encrypt metadata, embed it with minimal visual change,
-recover and authenticate it, report real quality metrics, and let users inspect every
-mathematical step. Honest scope: the watermark is **fragile** (see Limitations).
+## Product preview
 
-## Architecture
+<p align="center">
+  <img src="docs/screenshots/embed.png" width="760" alt="Embed page with inputs on the left and results on the right">
+  <br><em><b>Embed:</b> ownership details and settings on the left; watermarked image, difference view and quality metrics on the right.</em>
+</p>
 
+<p align="center">
+  <img src="docs/screenshots/experiment.png" width="760" alt="Experiment page with configuration on the left and results dashboard on the right">
+  <br><em><b>Experiment:</b> one image and payload compared across three modes, with quality charts and recovery after distortion.</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/observatory.png" width="760" alt="Transform Observatory showing QIM coefficient positions and a lattice diagram">
+  <br><em><b>Transform Observatory:</b> the real coefficients of one 8×8 block and how QIM encodes a bit.</em>
+</p>
+
+## What INKSEAL does
+
+File-header metadata such as EXIF or XMP is easily stripped. INKSEAL writes an encrypted record into the pixel data instead, so it travels with a losslessly saved image and cannot be read without the password.
+
+| Activity | Purpose |
+|---|---|
+| **Embedding** | Encrypt owner details (name required; email, organisation, title, description and copyright notice optional) and write them into a PNG |
+| **Verification** | Extract, decrypt and authenticate the record, with a reason when this fails |
+| **Observation** | Inspect real per-block pixels, transform coefficients and QIM decisions |
+| **Experimentation** | Compare the three transform modes on quality, pixel differences and recovery |
+
+## Technical architecture
+
+```mermaid
+flowchart TB
+    subgraph EMBED["Embedding"]
+        direction LR
+        M["Ownership metadata<br/>+ password"] --> E["PBKDF2 key<br/>AES-256-GCM encryption"]
+        E --> P["Payload encoding<br/>length + salt + nonce<br/>+ ciphertext + tag"]
+        I["Image"] --> T["8×8 transform<br/>+ QIM embedding"]
+        P --> T
+        T --> W["Watermarked PNG"]
+    end
+    subgraph VERIFY["Verification"]
+        direction LR
+        W2["Watermarked image"] --> X["Extraction<br/>header and bits"]
+        X --> D["AES-256-GCM<br/>decrypt + authenticate"]
+        D --> R["Ownership metadata"]
+    end
+    subgraph EXPERIMENT["Experiment"]
+        direction LR
+        S["One image,<br/>one encrypted payload"] --> C["Embed in all<br/>three modes"]
+        C --> A["17 conditions"]
+        A --> B["Extract, authenticate,<br/>measure BER"]
+        B --> Q["Report<br/>JSON / CSV"]
+        C --> Y["Quality metrics<br/>difference maps"]
+        Y --> Q
+    end
+    EMBED --> VERIFY
+    VERIFY ~~~ EXPERIMENT
 ```
-backend/
-  app.py            FastAPI app (also serves frontend/)       config.py   all tunables
-  cli.py            embed | verify | inspect | benchmark      benchmark.py  experiments
-  inspection.py     helpers for block inspection
-  core/
-    transforms.py   DCT-II, DST-II, hybrid, checkerboard      qim.py        QIM encode/decode
-    crypto_utils.py PBKDF2 + AES-256-GCM, payload format      capacity.py   capacity maths
-    image_utils.py  decode/encode, YCrCb, alpha, heatmaps     metrics.py    PSNR/SSIM/MSE
-    watermark.py    embed / extract / compare / inspect       validation.py inputs + errors
-  tests/            95 pytest tests
-frontend/           index.html, style.css, app.js, report.js (vanilla JS)
-docs/               architecture, algorithms, maths, API, user guide
-samples/  outputs/
-```
-Details: [docs/architecture.md](docs/architecture.md).
 
-**Stack:** Python 3.11+, FastAPI, Uvicorn, NumPy, OpenCV, SciPy, Pillow, cryptography,
-scikit-image, Pydantic, pytest, python-multipart; HTML/CSS/vanilla JS + Chart.js.
+- **Frontend:** vanilla HTML, CSS and JavaScript with six pages: Dashboard, Embed, Verify, Observatory, Experiment and Documentation.
+- **Backend:** FastAPI serves the API and the frontend. NumPy, SciPy and OpenCV do the image and signal processing. Uploads are processed in memory.
+- **Cryptographic layer:** the `cryptography` library provides PBKDF2 and AES-GCM. The same core is used by the web API and the command line.
 
-## Installation
+**Embedding pipeline.** The image is converted to YCrCb and only luminance (Y) is modified. Alpha is preserved, and blocks that are not fully opaque are skipped.
+- **Blocks:** each 8×8 block is transformed with an orthonormal type-II DCT and/or DST.
+- **Positions:** coefficients (2,3), (3,2), (4,1) and (1,4) carry one bit each, so each block holds 4 bits. The DC term is never modified.
+- **QIM:** with step Δ (default 15, range 2–64), a coefficient `c` carrying bit `b` becomes `c' = Δ·k`, where `k = 2·round((c/Δ − b)/2) + b`. Decoding reads `b = round(c'/Δ) mod 2`.
+- **Read-back check:** after rounding to 8-bit pixels, the embedder re-reads the bits, corrects if needed, and refuses to output an unreadable watermark.
+
+More detail: [architecture](docs/architecture.md) · [algorithms](docs/algorithms.md) · [mathematical foundations](docs/mathematical_foundations.md).
+
+## Transform modes
+
+| Mode | Transform used |
+|---|---|
+| `checkerboard` (default) | DCT where `block_row + block_col` is even, DST where it is odd |
+| `hybrid` | DCT along rows and DST along columns, in every block |
+| `dct` | Pure DCT in every block (baseline) |
+
+There is **no standalone pure DST mode**. DST is used only inside `checkerboard` and `hybrid`. The experiment embeds the same encrypted bits with each of the three modes at the same Δ, so the transform is the only deliberate difference.
+
+## Experiment and robustness evaluation
+
+The Experiment page compares all three modes using the **same input image, the same encrypted payload bits, password, Δ and coefficient positions**.
+
+1. Upload a PNG or JPEG image.
+2. Enter the owner name and password.
+3. Set the embedding strength Δ.
+4. Run the experiment.
+5. Compare image quality and embedding metrics.
+6. Check recovery after each distortion.
+7. Read the findings and export the results as JSON or CSV.
+
+### Metrics
+
+| Metric | Meaning |
+|---|---|
+| PSNR, MSE, SSIM | Fidelity of the watermarked image to the original, before any distortion |
+| Capacity | Usable payload bits in the image |
+| Embedding time | Wall-clock time of one run; indicative only |
+| Bit Error Rate (BER) | Fraction of embedded bits, header included, decoded wrongly; about 50% is chance |
+| Outcome | Whether extraction and authentication succeeded |
+
+There is no error correction, so even a small BER can cause authentication to fail.
+
+### The 17 conditions
+
+One lossless baseline and 16 distortions:
+
+| Group | Conditions |
+|---|---|
+| Baseline | No distortion |
+| Gaussian noise (fixed seed) | σ = 1, 2, 5 |
+| JPEG compression | quality 95, 90, 75, 50 |
+| Resize and restore | scale 0.9, 0.5 |
+| Crop | 3 px top-left, 8 px top-left, 16 px bottom-right |
+| Brightness | +10, +30 |
+| Contrast | ×1.1, ×1.3 |
+
+For images with an alpha channel, only the baseline runs. Results that could not be measured are reported as such, never as zero.
+
+### Difference maps
+
+Each map shows the absolute pixel change caused by embedding, on one linear scale shared by the modes. A short payload changes only the first rows of blocks, so most of a map can be white. **Difference maps show where pixels changed; they say nothing about robustness.**
+
+Reports can be exported as **JSON** (configuration, hashes, software versions and all results) or **CSV** (one row per mode and condition). Results are experimental: they depend on the image, the payload and Δ.
+
+## Security design
+
+1. The metadata, with a creation timestamp, is serialised as JSON.
+2. A 256-bit key is derived from the password with **PBKDF2-HMAC-SHA256, 600,000 iterations** and a random 16-byte salt.
+3. **AES-256-GCM** encrypts and authenticates the JSON with a random 12-byte nonce.
+4. The embedded stream is `length (32 bits) ‖ salt ‖ nonce ‖ ciphertext ‖ tag`, written into eligible blocks in row-major order.
+
+Passwords need at least 8 characters. The length header and the existence of a watermark are not secret, and protection is only as strong as the password.
+
+AES-GCM detects a wrong password or an altered payload. It does not protect the rest of the image, hide that a watermark exists, or prove legal ownership: anyone who knows a password can embed any metadata with it.
+
+### Verification outcomes
+
+| Status | Meaning |
+|---|---|
+| `verified` | The payload was recovered and passed authentication |
+| `authentication_failed` | A payload was read, but AES-GCM rejected it: wrong password or altered bits |
+| `extraction_failed` | No usable payload could be read: no watermark, different mode or Δ, or damaged data |
+
+The API also reports `insufficient_capacity`, `invalid_image` and `invalid_parameters`.
+
+## Installation and quick start
+
+macOS or Linux, with Python 3.11 or newer and Git:
 
 ```bash
+git clone https://github.com/pranathi-cache/inkseal.git
+cd inkseal
 python3 -m venv .venv
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Run
+Start the server:
 
 ```bash
-python backend/app.py                # http://127.0.0.1:8000   (API docs: /api/docs)
-# or: uvicorn app:app --app-dir backend --port 8000
+python backend/app.py
 ```
-Environment variables: `INKSEAL_HOST`, `INKSEAL_PORT`, `INKSEAL_MAX_UPLOAD_MB` (10),
-`INKSEAL_MAX_MEGAPIXELS` (16), `INKSEAL_MID_COORDS` (e.g. `"2,3;3,2;4,1;1,4"`).
 
-## CLI
+Open <http://127.0.0.1:8000>. Interactive API documentation is at <http://127.0.0.1:8000/api/docs>.
 
-Passwords are never accepted as arguments (shell history / process lists). Use a hidden prompt,
-`--password-file`, or the `INKSEAL_PASSWORD` variable.
+Optional settings are read from the environment: `INKSEAL_HOST`, `INKSEAL_PORT` (8000), `INKSEAL_MAX_UPLOAD_MB` (10), `INKSEAL_MAX_MEGAPIXELS` (16) and `INKSEAL_MID_COORDS` (for example `"2,3;3,2;4,1;1,4"`).
+
+### Command line
+
+The password is never accepted as an argument. The CLI reads `--password-file`, then `INKSEAL_PASSWORD`, then prompts.
 
 ```bash
-export INKSEAL_PASSWORD='correct horse battery'
-python backend/cli.py embed  -i samples/astronaut_512.png -o outputs/marked.png --owner "Alice" --mode checkerboard --alpha 15
-python backend/cli.py verify -i outputs/marked.png --mode checkerboard --alpha 15       # exit 0 verified, 1 otherwise
-python backend/cli.py inspect --original samples/astronaut_512.png --watermarked outputs/marked.png --row 3 --col 4
-python backend/cli.py benchmark --out outputs/benchmark
+python backend/cli.py embed   -i samples/astronaut_512.png -o outputs/marked.png --owner "Alice"
+python backend/cli.py verify  -i outputs/marked.png
+python backend/cli.py inspect --original samples/astronaut_512.png --watermarked outputs/marked.png --row 0 --col 0
+python backend/cli.py benchmark --out outputs/bench-local
 ```
-Exit codes: `0` success, `1` operational failure (e.g. authentication failed), `2` invalid usage.
 
-## API
+`embed` and `verify` accept `--mode` and `--alpha`; verification needs the same values used for embedding. Without `--out`, `benchmark` overwrites the committed results in `outputs/benchmark/`.
 
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/api/health` | status + version |
-| GET | `/api/config` | modes, limits, encryption parameters |
-| POST | `/api/capacity` | capacity for an image (+ optional metadata) |
-| POST | `/api/embed` | encrypt + embed; returns images (data URIs), metrics, stats |
-| POST | `/api/verify` | extract + authenticate |
-| POST | `/api/inspect` | per-block data for the Observatory |
-| POST | `/api/compare` | all three modes on one image / one payload |
-| GET | `/api/docs` | OpenAPI UI |
+## API documentation
 
-See [docs/api_documentation.md](docs/api_documentation.md).
+While the server runs, interactive documentation is at <http://127.0.0.1:8000/api/docs>.
 
-## Algorithms in brief
+- [API reference](docs/api_documentation.md)
+- [Experiment method and reproduction](docs/experiments.md)
+- [User guide](docs/user_guide.md)
 
-* **Colour**: BGR → YCrCb; only Y is modified; Cr/Cb carried over; alpha copied bit-exactly;
-  blocks that are not fully opaque are skipped.
-* **Transforms** (orthonormal, SciPy): DCT-II; DST-II; *hybrid* = DCT on rows then DST on columns;
-  *checkerboard* = DCT where `(block_row + block_col)` is even, else DST.
-* **QIM**: `k = 2·round((c/Δ − b)/2) + b`, `c′ = Δk`; decode `b = round(c′/Δ) mod 2`. Default Δ = 15.
-* **Coefficients**: (2,3) (3,2) (4,1) (1,4) → 4 bits per block; DC never touched.
-* **Payload**: `uint32_be(len) ‖ salt(16) ‖ nonce(12) ‖ ciphertext ‖ tag(16)`, bits MSB-first,
-  stream bit *i* → eligible block `i // 4` (row-major), coefficient `coords[i % 4]`.
-* **Closed loop**: after rendering to 8 bits the embedder re-reads the watermark; if any bit differs
-  it corrects and retries, and refuses rather than emit an unreadable watermark.
-
-Full derivations: [docs/mathematical_foundations.md](docs/mathematical_foundations.md),
-[docs/algorithms.md](docs/algorithms.md).
-
-## Security model
-
-* AES-256-GCM via `cryptography`'s `AESGCM`; random 16-byte salt and 12-byte nonce from `os.urandom`;
-  associated data `INKSEAL-v1`. Wrong password and tampering both fail GCM authentication.
-* Passwords are NFKC-normalised, never logged, never echoed in errors (validation errors omit input values).
-* Header length is validated against a 16 KiB limit and image capacity before any allocation.
-* Uploads are processed in memory, size- and pixel-limited, PNG/JPEG only; no endpoint takes a path.
-  No CORS middleware (frontend is same-origin).
-* **Authentication ≠ proof of legal ownership, and ≠ whole-image integrity**: it shows that the
-  metadata was encrypted with the password and not changed. Anyone with the password can embed any metadata.
-* The payload header (length) and the existence of a watermark are not secret; metadata is.
-  Strength is bounded by password strength.
-
-## Limitations
-
-* Fragile watermark. Measured on our test images (Δ = 15, see `outputs/benchmark/benchmark_report.md`):
-  survives lossless PNG and Gaussian noise σ ≤ 2; mostly lost at JPEG ≤ 90 for checkerboard (DCT mode held up
-  better at q75 in this run), after any resize, crop, or contrast ×1.3. No claim of robustness is made.
-* Output must be PNG; saving as JPEG destroys the watermark in general.
-* Extraction needs the same mode and Δ (a hint is offered when a different configuration fits).
-* No synchronisation/ECC; no protection against deliberate removal.
-* Embedding is refused when capacity is insufficient; 8×8 remainder pixels are not used.
-* Chart.js 4.4.3 is vendored under `frontend/vendor/` for offline use.
-* Frontend assets are self-hosted for offline use: Chart.js 4.4.3 and the Fraunces / IBM Plex Mono / Plus Jakarta Sans fonts (SIL OFL) under `frontend/vendor/`.
-* UI theme: white / warm-paper surfaces, ink text, crimson (`#C81E1E`) for primary actions and active state, forest green (`#14532D`) for positive/structural accents. Tokens are the CSS variables at the top of `frontend/style.css`.
-
-## Testing and benchmark
+## Testing
 
 ```bash
-pytest                                  # 95 tests: crypto, transforms, QIM, capacity, watermark, API
-python backend/cli.py benchmark         # CSVs, report, charts in outputs/benchmark/
+pytest
 ```
 
-## Screenshots
+The suite has 115 tests covering cryptography, transforms, QIM, capacity, watermarking, the API and the experiment engine. The report and export test also uses Node.js and is skipped if Node is not installed.
 
-| Observatory | Verify |
-|---|---|
-| ![Observatory](docs/screenshots/observatory.png) | ![Verify](docs/screenshots/verify.png) |
+All 115 tests passed on Python 3.12 at the time of writing. Coverage is not measured.
 
-## Future enhancements
+## Project structure
 
-Error-correcting codes and block repetition for robustness; keyed (secret) block/coefficient
-permutation; JPEG-domain embedding; geometric re-synchronisation templates; Argon2id KDF in a v2 format;
-digital signatures for provenance.
+```text
+inkseal/
+├── backend/
+│   ├── app.py            FastAPI app; also serves the frontend
+│   ├── experiments.py    experiment engine
+│   ├── benchmark.py      distortions and batch benchmark
+│   ├── cli.py            command-line interface
+│   ├── config.py         settings
+│   ├── core/             transforms, QIM, crypto, capacity, watermark, metrics
+│   └── tests/
+├── frontend/             index.html, app.js, report.js, style.css, vendor/
+├── docs/                 guides and screenshots
+├── samples/              test images
+├── outputs/benchmark/    committed benchmark results
+└── requirements.txt
+```
 
-## License
+## Limitations and future work
 
-MIT — see [LICENSE](LICENSE).
+**Current limitations**
 
-## Experiments
+- **Fragile watermark.** In the [committed benchmark](outputs/benchmark/benchmark_report.md) (7 opaque images, Δ = 15), every mode authenticated all images losslessly and with noise σ ≤ 2. No mode authenticated any image after noise σ = 5, JPEG quality 50, either resize, any crop or contrast ×1.3. Other conditions varied by mode and image.
+- **No ranking of transforms.** An experiment uses one image and one random payload, without repeated trials or confidence intervals. It cannot show that one mode is generally better.
+- **Not bit-reproducible.** Salt and nonce are random, so separate runs embed different bits.
+- **No error correction or resynchronisation**, and no defence against deliberate removal.
+- **PNG output is required.** Re-saving as JPEG can destroy the watermark.
+- **Authentication is not proof of ownership.** Anyone who knows a password can embed any metadata with it.
 
-Method, reproduction steps and limitations: [docs/experiments.md](docs/experiments.md).
+**Possible future work** (not implemented)
+
+- Error-correcting codes and block repetition
+- Keyed permutation of blocks and coefficients
+- Geometric resynchronisation and JPEG-domain embedding
+- Repeated, multi-image experiments with statistical summaries
+- Argon2id key derivation in a versioned payload format
+- Digital signatures for provenance
+
+## Author
+
+Pranathi HL. Released under the [MIT License](LICENSE).
