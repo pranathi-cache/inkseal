@@ -2,7 +2,7 @@
 
 **Secure Frequency-Domain Image Steganography and Digital Watermarking**
 
-INKSEAL hides encrypted ownership metadata inside an image and later recovers and authenticates it. It combines DCT/DST embedding with Quantization Index Modulation, AES-256-GCM encryption and a browser lab for inspecting the mathematics and measuring what the watermark survives. It is an educational, research-oriented project, not a production copyright-protection system.
+INKSEAL is a frequency-domain image watermarking and ownership-verification system that integrates DCT/DST-based embedding, Quantization Index Modulation (QIM), and AES-256-GCM authenticated encryption. It provides an interactive environment for watermark embedding, extraction, verification, mathematical inspection, and robustness evaluation under image transformations. The system is designed for technical experimentation and evaluation; its robustness does not imply guaranteed copyright protection against deliberate watermark removal.
 
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
